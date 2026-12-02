@@ -370,6 +370,13 @@ Jules/
 .jules/
 .remember/
 AGENTS.mds
+.agents/
+.agents
+.codex/
+.cursor/
+.entire/
+.opencode/
+
 
 # Secrets and local data. Never commit these.
 .env
@@ -381,7 +388,9 @@ GritTrack.Api/Data/*.tmp
 bin/
 obj/
 .vscode
-.vscode/
+.vscode/*
+*/.vscode/*
+
 
 # accounts + signing keys. these are secrets, they do NOT go in git.
 GritTrack.Api/Data/*.db
