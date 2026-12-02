@@ -328,8 +328,10 @@ namespace GritTrack.Services.Offline
                     await _inner.DeleteCourseAsync(change.Course.ID);
                     return null;
 
+                // a new kind got added to the enum but nobody taught the sync about it.
+                // shout now instead of quietly skipping the change and losing it
                 default:
-                    return null;
+                    throw new InvalidOperationException($"Unhandled PendingChangeKind: {change.Kind}");
             }
         }
 
