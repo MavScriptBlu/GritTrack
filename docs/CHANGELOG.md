@@ -11,6 +11,7 @@
 
 - Photo, reminder and done changes on an assignment had no error path for the save to the phone. If writing `local-assignments.json` failed, the command blew up with no message and a new photo was left sitting in the photos folder. `CourseDetailPageModel` now runs every save through `TrySaveAssignmentAsync`, which shows "Couldn't save that on this phone. Try again." and puts things back: the old photo stays and the new copy is deleted, the reminder switch flips back (and a just-scheduled one is cancelled), done flips back. Reminders only get cancelled on the phone once the save sticks.
 - The course list had the offline sync card in it twice after a merge. One copy now.
+- Codex review on PR #113: the course page hooked into the login service's sign in event every time a course opened and never let go, so every old course page stayed in memory. `CourseDetailPageModel` now has `Activate` and `Deactivate`, and `CourseDetailPage` calls them in `OnAppearing` and `OnDisappearing`, same subscribe-only-while-visible idea as the device features lab.
 
 ### Changed
 
