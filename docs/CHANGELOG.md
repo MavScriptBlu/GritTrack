@@ -2,15 +2,27 @@
 
 ## 2026-11-27
 
+### Fixed (Final Project, Codex review on PR #101)
+
+- Deleting a course that was made offline and never synced left its assignments on the phone. The next offline course reuses the same negative ID, so it picked them up. `OfflineCourseRepository` now takes an optional `onTemporaryCourseDiscarded` callback and `MauiProgram` hooks it to `LocalAssignmentStore.RemoveCourseAsync`.
+- Sync took a change off the waiting list without updating the saved copy of the course list. If the refresh right after couldn't reach the server, an edit could flip back or a deleted course could reappear. Sync now writes each change that went through (or was already gone) into the saved copy first.
+- `CourseService` answered 409 "duplicate course code" for ANY database save failure. It now only does that for SQL Server's unique-index errors (2601 and 2627), so other failures come out as a normal server error instead of a fake duplicate message.
+
+### Added
+
+- Three tests in `OfflineCourseRepositoryTests.cs`: deleting an unsynced course clears its temporary ID, and the list still shows a just-synced edit (and doesn't bring back a just-synced delete) when the refresh can't reach the server.
+
 ### Fixed (Codacy)
 
 - `OfflineCourseRepository.SendAsync`: the `switch` on `change.Kind` had no `default`. Added one that throws `InvalidOperationException`, so a new `PendingChangeKind` that sync doesn't know about fails loudly instead of getting skipped and lost.
 - `CourseListPageModel` constructor had 9 parameters (limit is 8). Moved login, sync, photo and reminder services into one new `CourseListPageModelServices` class (`PageModels/CourseListPageModelServices.cs`). The constructor is down to 6 parameters and nothing else in the page model changed. Registered in `MauiProgram.cs`.
+
 ### Fixed (Final Project)
 
 - `OfflineCourseRepository.SendAsync` now has a `default` case on its `switch (change.Kind)` that throws an `InvalidOperationException`. Sonar flagged it. Before, a new `PendingChangeKind` with no matching case would just get skipped and the queued change would quietly disappear on sync. Now it fails loud.
 
 ## 2026-11-25
+
 
 ### Fixed (Final Project)
 
@@ -39,6 +51,15 @@
 - Dropping a course also clears its reminders and photos.
 
 ## 2026-11-15
+
+### Project 4 cleanup
+
+- `.env.example` still had merge conflict lines (`<<<<<<< HEAD` and friends) in it. Cleaned up, and `SQL_PORT` is kept.
+- `BearerTokenHandler` now puts the login token on every request once you are signed in, not only on writes. Reads still work signed out. New API test proves a bad token can't lock you out of browsing.
+- `GritTrack.Api/README.md` named things that don't exist: the volume is `gritrack-sql-data`, the compose service is `sql`, and the startup lines say `Auth: ON` / `Auth: OFF`.
+- `docs/project4-secure-api.md` now uses the real names (`GritTrackDbContext`, `WriteAccess`, `RunWriteAsync`, `Database:*` + `MSSQL_SA_PASSWORD`).
+- Root `README.md`: new Quick Start (compose up to running app), and the platform list only shows what the project really targets (Android, plus Windows on a Windows PC).
+- Deleted `.fuse_hidden0000001e00000002`, a junk copy of the README that got committed by accident.
 
 ### Fixed
 
