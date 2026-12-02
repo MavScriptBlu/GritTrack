@@ -149,6 +149,8 @@ Files in `postman/`:
 - `GritTrack-AuthOn.postman_environment.json` for runs with login on
 - `GritTrack-AuthOff.postman_environment.json` for runs with login off
 
+Import these from `GritTrack.Api/postman/` only. (There used to be older copies in the repo root. They were stale and made the auth-off login request fail, so they're gone.)
+
 **In Postman:** import all three files, pick the environment that matches how the API is running, and run the
 collection in the Collection Runner. For the Auth ON environment, type the demo password into the
 `demoPassword` value (it ships empty on purpose). For Auth OFF you can leave it empty: "Login - correct password"
@@ -164,6 +166,8 @@ npm install -g newman
 newman run postman/GritTrack.postman_collection.json -e postman/GritTrack-AuthOn.postman_environment.json --env-var "demoPassword=<your demo password>" --insecure
 newman run postman/GritTrack.postman_collection.json -e postman/GritTrack-AuthOff.postman_environment.json --insecure
 ```
+
+Postman's desktop app checks HTTPS certificates by default, and it doesn't trust the ASP.NET dev certificate, so every request fails with an SSL error before it even reaches the API. Either run `dotnet dev-certs https --trust` once, or turn off **Settings > General > SSL certificate verification** in Postman.
 
 `--insecure` is only needed when your machine does not trust the ASP.NET development certificate.
 
