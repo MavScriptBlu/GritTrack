@@ -137,7 +137,6 @@ namespace GritTrack.PageModels
             ToggleReminderCommand = new RelayCommand(() => _ = ToggleReminderAsync());
             ToggleDoneCommand = new RelayCommand(() => _ = ToggleDoneAsync());
 
-            _authService.SignInChanged += (_, _) => OnPropertyChanged(nameof(IsSignedIn));
 
             GoBackCommand = new RelayCommand(() => _ = _navigation.GoToAsync(Routes.Back));
             EditCommand = new RelayCommand(() => _ = _navigation.GoToAsync(
@@ -161,6 +160,37 @@ namespace GritTrack.PageModels
                 ShowAssignments();
             }
         }
+
+        // ---- only listen to login changes while the page is on screen ----
+        // the auth service lives for the whole app, but this page model is made fresh
+        // every time a course opens. if it never unhooks, every old page stays stuck in memory
+
+        private bool _isListening;
+
+        /// <summary>Starts listening for sign in / sign out. The page calls this when it shows up.</summary>
+        public void Activate()
+        {
+            if (_isListening)
+                return;
+
+            _authService.SignInChanged += OnSignInChanged;
+            _isListening = true;
+
+            // something could have changed while the page was hidden
+            OnPropertyChanged(nameof(IsSignedIn));
+        }
+
+        /// <summary>Stops listening. The page calls this when it goes away, so the auth service lets go of it.</summary>
+        public void Deactivate()
+        {
+            if (!_isListening)
+                return;
+
+            _authService.SignInChanged -= OnSignInChanged;
+            _isListening = false;
+        }
+
+        private void OnSignInChanged(object? sender, EventArgs eventArgs) => OnPropertyChanged(nameof(IsSignedIn));
 
         private void ShowAssignments()
         {
