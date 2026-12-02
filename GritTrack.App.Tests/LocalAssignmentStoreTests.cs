@@ -24,10 +24,10 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_ThenGetAsync_GivesTheAssignmentsBack()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
 
-        var result = await store.AddAsync(7, new[] { NewAssignment("Lab 4"), NewAssignment("Midterm", 12, 100) });
-        var loaded = await store.GetAsync(7);
+        AssignmentImportResult result = await store.AddAsync(7, new[] { NewAssignment("Lab 4"), NewAssignment("Midterm", 12, 100) });
+        List<Assignment> loaded = await store.GetAsync(7);
 
         Assert.Equal(2, result.AddedCount);
         Assert.Equal(new[] { "Lab 4", "Midterm" }, loaded.Select(assignment => assignment.Title));
@@ -38,7 +38,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_WritesAJsonFileInTheAppDataFolder()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
 
         await store.AddAsync(7, new[] { NewAssignment("Lab 4") });
 
@@ -52,7 +52,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
         await new LocalAssignmentStore().AddAsync(7, new[] { NewAssignment("Lab 4") });
 
         // a brand new store object, like the app starting again tomorrow
-        var afterRestart = await new LocalAssignmentStore().GetAsync(7);
+        List<Assignment> afterRestart = await new LocalAssignmentStore().GetAsync(7);
 
         Assert.Equal("Lab 4", Assert.Single(afterRestart).Title);
     }
@@ -63,7 +63,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
         // CourseID is left out of the JSON on purpose (the course already holds it), so the store has to restore it
         await new LocalAssignmentStore().AddAsync(7, new[] { NewAssignment("Lab 4") });
 
-        var afterRestart = await new LocalAssignmentStore().GetAsync(7);
+        List<Assignment> afterRestart = await new LocalAssignmentStore().GetAsync(7);
 
         Assert.Equal(7, Assert.Single(afterRestart).CourseID);
         Assert.DoesNotContain("CourseID", await File.ReadAllTextAsync(AssignmentFilePath));
@@ -72,7 +72,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task GetAsync_ForACourseWithNothingSaved_IsAnEmptyList()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
 
         Assert.Empty(await store.GetAsync(99));
     }
@@ -80,7 +80,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task Assignments_AreKeptSeparatePerCourse()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(1, new[] { NewAssignment("Course one work") });
         await store.AddAsync(2, new[] { NewAssignment("Course two work") });
 
@@ -91,10 +91,10 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task GetAsync_HandsBackACopyOfTheList_SoCallersCantScrambleTheStore()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(7, new[] { NewAssignment("Lab 4") });
 
-        var firstLook = await store.GetAsync(7);
+        List<Assignment> firstLook = await store.GetAsync(7);
         firstLook.Clear();
 
         Assert.Single(await store.GetAsync(7));
@@ -103,7 +103,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_KeepsEarlierAssignments_WhenMoreAreAddedLater()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(7, new[] { NewAssignment("Lab 4") });
 
         await store.AddAsync(7, new[] { NewAssignment("Lab 5", 17) });
@@ -116,10 +116,10 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_SkipsAnAssignmentThatIsAlreadyThere()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(7, new[] { NewAssignment("Lab 4") });
 
-        var result = await store.AddAsync(7, new[] { NewAssignment("Lab 4"), NewAssignment("Lab 5", 17) });
+        AssignmentImportResult result = await store.AddAsync(7, new[] { NewAssignment("Lab 4"), NewAssignment("Lab 5", 17) });
 
         Assert.Equal(1, result.AddedCount);
         Assert.Equal(1, result.SkippedCount);
@@ -129,10 +129,10 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_SameTitleOnADifferentDay_IsANewAssignment()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(7, new[] { NewAssignment("Weekly quiz", 10) });
 
-        var result = await store.AddAsync(7, new[] { NewAssignment("Weekly quiz", 17) });
+        AssignmentImportResult result = await store.AddAsync(7, new[] { NewAssignment("Weekly quiz", 17) });
 
         Assert.Equal(1, result.AddedCount);
         Assert.Equal(0, result.SkippedCount);
@@ -141,10 +141,10 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_SameTitleInAnotherCourse_IsNotADuplicate()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(1, new[] { NewAssignment("Final project") });
 
-        var result = await store.AddAsync(2, new[] { NewAssignment("Final project") });
+        AssignmentImportResult result = await store.AddAsync(2, new[] { NewAssignment("Final project") });
 
         Assert.Equal(1, result.AddedCount);
     }
@@ -152,9 +152,9 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_DuplicatesInsideOnePasteAreSkippedToo()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
 
-        var result = await store.AddAsync(7, new[] { NewAssignment("Lab 4"), NewAssignment("Lab 4"), NewAssignment("Lab 4") });
+        AssignmentImportResult result = await store.AddAsync(7, new[] { NewAssignment("Lab 4"), NewAssignment("Lab 4"), NewAssignment("Lab 4") });
 
         Assert.Equal(1, result.AddedCount);
         Assert.Equal(2, result.SkippedCount);
@@ -163,11 +163,11 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_AllDuplicates_DoesNotRewriteTheFile()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(7, new[] { NewAssignment("Lab 4") });
-        var writtenAt = File.GetLastWriteTimeUtc(AssignmentFilePath);
+        DateTime writtenAt = File.GetLastWriteTimeUtc(AssignmentFilePath);
         File.SetLastWriteTimeUtc(AssignmentFilePath, writtenAt.AddHours(-1));
-        var marker = File.GetLastWriteTimeUtc(AssignmentFilePath);
+        DateTime marker = File.GetLastWriteTimeUtc(AssignmentFilePath);
 
         await store.AddAsync(7, new[] { NewAssignment("Lab 4") });
 
@@ -177,9 +177,9 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task AddAsync_NothingToAdd_NeverCreatesTheFile()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
 
-        var result = await store.AddAsync(7, new[] { NewAssignment("   ") });
+        AssignmentImportResult result = await store.AddAsync(7, new[] { NewAssignment("   ") });
 
         Assert.Equal(0, result.AddedCount);
         Assert.Equal(1, result.SkippedCount);
@@ -191,7 +191,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task RemoveCourseAsync_ForgetsThatCoursesAssignments_AndKeepsTheRest()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(1, new[] { NewAssignment("Keep me") });
         await store.AddAsync(2, new[] { NewAssignment("Delete me") });
 
@@ -204,7 +204,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task RemoveCourseAsync_ForACourseWithNothingSaved_DoesNothing()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
 
         await store.RemoveCourseAsync(99);
 
@@ -229,7 +229,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     {
         await File.WriteAllTextAsync(AssignmentFilePath, fileContents);
 
-        var exception = await Record.ExceptionAsync(async () => Assert.Empty(await new LocalAssignmentStore().GetAsync(7)));
+        Exception? exception = await Record.ExceptionAsync(async () => Assert.Empty(await new LocalAssignmentStore().GetAsync(7)));
 
         Assert.Null(exception);
     }
@@ -238,7 +238,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     public async Task AddAsync_AfterAMessedUpFile_WritesAGoodFileAgain()
     {
         await File.WriteAllTextAsync(AssignmentFilePath, "garbage");
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
 
         await store.AddAsync(7, new[] { NewAssignment("Lab 4") });
 
@@ -249,7 +249,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     public async Task ManySavesAtOnce_AllMakeItIntoTheFile()
     {
         // two imports that land at the same moment must not eat each other's work
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
 
         await Task.WhenAll(Enumerable.Range(1, 20).Select(number =>
             store.AddAsync(7, new[] { NewAssignment($"Assignment {number}", 1 + number) })));
@@ -266,8 +266,8 @@ public class AssignmentDuplicateRuleTests
     [Fact]
     public void KeyOf_IgnoresCapitalsAndSpaces_AndTheTimeOfDay()
     {
-        var morning = AssignmentDuplicateRule.KeyOf(Make("  Lab 4  ", new DateTime(2026, 11, 5, 8, 0, 0)));
-        var night = AssignmentDuplicateRule.KeyOf(Make("LAB 4", new DateTime(2026, 11, 5, 23, 59, 0)));
+        (string TitleKey, DateTime DueDay) morning = AssignmentDuplicateRule.KeyOf(Make("  Lab 4  ", new DateTime(2026, 11, 5, 8, 0, 0)));
+        (string TitleKey, DateTime DueDay) night = AssignmentDuplicateRule.KeyOf(Make("LAB 4", new DateTime(2026, 11, 5, 23, 59, 0)));
 
         Assert.Equal(morning, night);
     }
@@ -275,8 +275,8 @@ public class AssignmentDuplicateRuleTests
     [Fact]
     public void KeyOf_DifferentDays_AreDifferent()
     {
-        var first = AssignmentDuplicateRule.KeyOf(Make("Lab 4", new DateTime(2026, 11, 5)));
-        var second = AssignmentDuplicateRule.KeyOf(Make("Lab 4", new DateTime(2026, 11, 6)));
+        (string TitleKey, DateTime DueDay) first = AssignmentDuplicateRule.KeyOf(Make("Lab 4", new DateTime(2026, 11, 5)));
+        (string TitleKey, DateTime DueDay) second = AssignmentDuplicateRule.KeyOf(Make("Lab 4", new DateTime(2026, 11, 6)));
 
         Assert.NotEqual(first, second);
     }
@@ -284,15 +284,15 @@ public class AssignmentDuplicateRuleTests
     [Fact]
     public void Filter_KeepsOnlyTheNewOnes_AndCountsTheRest()
     {
-        var existing = new[] { Make("Lab 4", new DateTime(2026, 11, 5)) };
-        var incoming = new[]
+        Assignment[] existing = new[] { Make("Lab 4", new DateTime(2026, 11, 5)) };
+        Assignment[] incoming = new[]
         {
             Make("lab 4", new DateTime(2026, 11, 5, 17, 0, 0)),
             Make("Lab 5", new DateTime(2026, 11, 12)),
             Make("", new DateTime(2026, 11, 12))
         };
 
-        var result = AssignmentDuplicateRule.Filter(existing, incoming);
+        AssignmentImportResult result = AssignmentDuplicateRule.Filter(existing, incoming);
 
         Assert.Equal(1, result.AddedCount);
         Assert.Equal(2, result.SkippedCount);
@@ -302,7 +302,7 @@ public class AssignmentDuplicateRuleTests
     [Fact]
     public void Filter_WithNothingIncoming_AddsNothing()
     {
-        var result = AssignmentDuplicateRule.Filter(Array.Empty<Assignment>(), Array.Empty<Assignment>());
+        AssignmentImportResult result = AssignmentDuplicateRule.Filter(Array.Empty<Assignment>(), Array.Empty<Assignment>());
 
         Assert.Equal(0, result.AddedCount);
         Assert.Equal(0, result.SkippedCount);

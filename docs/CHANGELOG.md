@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-02 (grade picker warning)
+
+### Fixed
+
+- Build warning `MAUIG2045` on `AddCoursePage.xaml` line 145. The grade pill buttons live in a template where the binding context is just the grade text, so the button found its command by climbing to the `ContentPage` and grabbing `BindingContext.SelectGradeCommand`. The build can't see what type that `BindingContext` is, so it couldn't check the command and fell back to slower runtime guessing. The binding now points `AncestorType` straight at `AddCoursePageModel` and binds `SelectGradeCommand`, same as `CourseListPage` and `MidStateHubPage` already do. Taps still pick the grade, the build just knows what it's talking to now.
+- `LocalAssignmentStoreTests.cs` had a pile of `var`s (including `afterRestart` in `GetAsync_PutsTheCourseIdBackOnEachAssignment`). They all have real types now. Checked the test names while I was in there, no duplicates.
+
 ## 2026-12-02 (finals day Postman cleanup)
 
 ### Fixed
