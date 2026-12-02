@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-02 (repo cleanup)
+
+No app or API code changed in this one. It's all junk files, the ignore list and `.env.example`.
+
+### Removed
+
+- `desktop.ini`: the little file OneDrive drops in a folder to give it the OneDrive icon. Means nothing to anyone else.
+- `GritTrack.iml`: a JetBrains (Rider) project file from the very first commit. It pointed at a build folder and nothing used it.
+- `docs/CHANGELOG-ITLaptop15.md` and `docs/mid-state-hub-ITLaptop15.md`: OneDrive "conflict copies" (it tacks the PC name on when two computers edit the same file). Both were older copies of the real docs. Everything in them is already in `CHANGELOG.md` and `mid-state-hub.md`, and the hub copy even called the button "Grab Assignments" when the app says "Parse Assignments".
+- `docs/whatif-validation.patch`: a leftover patch file. Its changes (`ErrorBanner`, `ValidatedField` and friends) are already in the code.
+- `.github/workflows/post-merge.sh`: a script that was supposed to rebuild the API after a pull. GitHub only runs `.yml` files from that folder so it never ran, and its `cd` pointed it at the wrong folder anyway.
+- `GritTrack.Api/.gitignore`: said the same thing as the root `.gitignore`. The root one covers it all now.
+- `.vscode/settings.json` is off GitHub. `.gitignore` already said to ignore `.vscode`, but the file got committed before that line was added, so git kept tracking it. Editor settings are per person.
+
+### Changed
+
+- `.gitignore`: cleaned up the bottom part (our own rules). Took out the doubled `bin/`, `obj/` and `.vscode` lines and the `AGENTS.mds` typo, and added `desktop.ini`, `Thumbs.db`, `.DS_Store`, `.idea/`, `*.iml` and the OneDrive conflict copy name. The AI agent lines (`.claude/`, Jules, `.remember/`, `AGENTS.md`) moved out of `.gitignore` into my own `.git/info/exclude`, which only lives on my PC.
+- `.env.example` now lists everything the API can read from `.env`: `MSSQL_SA_PASSWORD` and `SQL_PORT` like before, plus `DataSource`, `Database__Server`, `Database__Name` and `Auth__Enabled` as commented out overrides. Placeholders only. The signing key and demo password still live in User Secrets, not `.env`.
+
+### Docs
+
+- `GritTrack.Api/README.md` step 2 mentions the optional overrides in `.env.example`.
+
 ## 2026-12-02 (grade picker warning)
 
 ### Fixed

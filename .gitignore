@@ -362,26 +362,20 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-# Claude Code
-.claude/
-.claudeignore
-Jules/
-.Jules/
-.jules/
-.remember/
-AGENTS.mds
+# /* ---------- GritTrack's own rules ---------- */
+# everything above is the stock Visual Studio list. everything below is ours.
+# (AI agent files are NOT in here on purpose. those get ignored on my own PC in .git/info/exclude)
 
-# Secrets and local data. Never commit these.
+# secrets and local data. never commit these.
+# real secrets live in .env or user secrets
 .env
+*.secrets.json
+
+# the API's live data file and its temp swap file are test data, not source.
+# want starting data in the repo? commit it as a separate seed file (like Data/seed.json)
 GritTrack.Api/Data/*.json
 GritTrack.Api/Data/*.tmp
 !GritTrack.Api/Data/.gitkeep
-
-# build junk, this stuff got committed once by accident. never again.
-bin/
-obj/
-.vscode
-.vscode/
 
 # accounts + signing keys. these are secrets, they do NOT go in git.
 GritTrack.Api/Data/*.db
@@ -389,6 +383,14 @@ GritTrack.Api/Data/*.db-shm
 GritTrack.Api/Data/*.db-wal
 GritTrack.Api/Data/keys/
 
-# real secrets live in .env or user secrets
-*.secrets.json
-AGENTS.md
+# editor settings are per person, not per project
+.vscode/
+.idea/
+*.iml
+
+# Windows, Mac and OneDrive junk
+desktop.ini
+Thumbs.db
+.DS_Store
+# OneDrive makes a "-ComputerName" copy when two PCs fight over a file (that's how the ITLaptop15 dupes got in)
+*-ITLaptop15.*
