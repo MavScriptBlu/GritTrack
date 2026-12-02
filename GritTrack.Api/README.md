@@ -77,6 +77,11 @@ Open `.env` and replace the placeholder with your own password: 8 or more charac
 lower case and a number. Stick to letters and numbers so it is safe inside a connection string.
 `.env` is gitignored.
 
+`.env.example` also lists the optional overrides the API reads (`DataSource`, `Database__Server`, `Database__Name`,
+`Auth__Enabled`), all commented out. Leave them alone unless you want something other than the defaults in
+`appsettings.json`. If you change `SQL_PORT`, change `Database__Server` to the same port. The signing key and demo
+password never go in `.env`, they stay in User Secrets.
+
 ### 3. Start SQL Server
 
 ```bash
