@@ -22,6 +22,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     // ---- save and load ----
 
     [Fact]
+    // adds and gets back assignments
     public async Task AddAsync_ThenGetAsync_GivesTheAssignmentsBack()
     {
         var store = new LocalAssignmentStore();
@@ -36,6 +37,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // writes JSON file
     public async Task AddAsync_WritesAJsonFileInTheAppDataFolder()
     {
         var store = new LocalAssignmentStore();
@@ -47,6 +49,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // file is created and is restart safe
     public async Task Assignments_SurviveARestart()
     {
         await new LocalAssignmentStore().AddAsync(7, new[] { NewAssignment("Lab 4") });
@@ -58,6 +61,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // puts course ID back
     public async Task GetAsync_PutsTheCourseIdBackOnEachAssignment()
     {
         // CourseID is left out of the JSON on purpose (the course already holds it), so the store has to restore it
@@ -70,6 +74,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // empty course returns empty list
     public async Task GetAsync_ForACourseWithNothingSaved_IsAnEmptyList()
     {
         var store = new LocalAssignmentStore();
@@ -78,6 +83,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // separate per course
     public async Task Assignments_AreKeptSeparatePerCourse()
     {
         var store = new LocalAssignmentStore();
@@ -89,6 +95,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // returns a copy of the list
     public async Task GetAsync_HandsBackACopyOfTheList_SoCallersCantScrambleTheStore()
     {
         var store = new LocalAssignmentStore();
@@ -101,6 +108,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // keeps earlier assignments
     public async Task AddAsync_KeepsEarlierAssignments_WhenMoreAreAddedLater()
     {
         var store = new LocalAssignmentStore();
@@ -114,6 +122,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     // ---- duplicates ----
 
     [Fact]
+    // skips duplicates
     public async Task AddAsync_SkipsAnAssignmentThatIsAlreadyThere()
     {
         var store = new LocalAssignmentStore();
@@ -127,6 +136,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // same title, different day
     public async Task AddAsync_SameTitleOnADifferentDay_IsANewAssignment()
     {
         var store = new LocalAssignmentStore();
@@ -139,6 +149,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // same title, different course
     public async Task AddAsync_SameTitleInAnotherCourse_IsNotADuplicate()
     {
         var store = new LocalAssignmentStore();
@@ -150,6 +161,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // duplicates in one add
     public async Task AddAsync_DuplicatesInsideOnePasteAreSkippedToo()
     {
         var store = new LocalAssignmentStore();
@@ -161,6 +173,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // duplicates in one paste
     public async Task AddAsync_AllDuplicates_DoesNotRewriteTheFile()
     {
         var store = new LocalAssignmentStore();
@@ -175,6 +188,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // nothing to add
     public async Task AddAsync_NothingToAdd_NeverCreatesTheFile()
     {
         var store = new LocalAssignmentStore();
@@ -189,6 +203,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     // ---- deleting a course ----
 
     [Fact]
+    // removing a course
     public async Task RemoveCourseAsync_ForgetsThatCoursesAssignments_AndKeepsTheRest()
     {
         var store = new LocalAssignmentStore();
@@ -202,6 +217,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // removing non-existent course
     public async Task RemoveCourseAsync_ForACourseWithNothingSaved_DoesNothing()
     {
         var store = new LocalAssignmentStore();
@@ -214,6 +230,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     // ---- a broken or missing file ----
 
     [Fact]
+    // no file yet
     public async Task GetAsync_WithNoFileYet_IsEmpty_NotAnError()
     {
         Assert.False(File.Exists(AssignmentFilePath));
@@ -222,6 +239,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Theory]
+    // messed up file tests
     [InlineData("this is not json")]
     [InlineData("{\"1\": [ {\"title\": ")]
     [InlineData("")]
@@ -235,6 +253,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // after a messed up file
     public async Task AddAsync_AfterAMessedUpFile_WritesAGoodFileAgain()
     {
         await File.WriteAllTextAsync(AssignmentFilePath, "garbage");
@@ -246,6 +265,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     }
 
     [Fact]
+    // many saves at once
     public async Task ManySavesAtOnce_AllMakeItIntoTheFile()
     {
         // two imports that land at the same moment must not eat each other's work
@@ -264,6 +284,7 @@ public class AssignmentDuplicateRuleTests
     private static Assignment Make(string title, DateTime due) => new() { Title = title, DueDate = due };
 
     [Fact]
+    // ignores caps and spaces and time of day
     public void KeyOf_IgnoresCapitalsAndSpaces_AndTheTimeOfDay()
     {
         var morning = AssignmentDuplicateRule.KeyOf(Make("  Lab 4  ", new DateTime(2026, 11, 5, 8, 0, 0)));
@@ -273,6 +294,7 @@ public class AssignmentDuplicateRuleTests
     }
 
     [Fact]
+    // different days matter
     public void KeyOf_DifferentDays_AreDifferent()
     {
         var first = AssignmentDuplicateRule.KeyOf(Make("Lab 4", new DateTime(2026, 11, 5)));
@@ -282,6 +304,7 @@ public class AssignmentDuplicateRuleTests
     }
 
     [Fact]
+    // keeps only new assignments
     public void Filter_KeepsOnlyTheNewOnes_AndCountsTheRest()
     {
         var existing = new[] { Make("Lab 4", new DateTime(2026, 11, 5)) };
@@ -300,6 +323,7 @@ public class AssignmentDuplicateRuleTests
     }
 
     [Fact]
+    // no incoming assignments
     public void Filter_WithNothingIncoming_AddsNothing()
     {
         var result = AssignmentDuplicateRule.Filter(Array.Empty<Assignment>(), Array.Empty<Assignment>());
