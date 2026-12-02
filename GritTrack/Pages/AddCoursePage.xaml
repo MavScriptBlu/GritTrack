@@ -141,8 +141,13 @@
                                 Direction="Row">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
+                                <!-- inside the template the binding context is just the grade text ("A", "B+"...),
+                                     so the command has to come from the page's ViewModel. pointing AncestorType at
+                                     AddCoursePageModel (not ContentPage) lets the build check SelectGradeCommand for
+                                     real instead of shrugging and guessing at runtime (that was warning MAUIG2045).
+                                     same pattern CourseListPage and MidStateHubPage already use -->
                                 <Button Text="{Binding .}"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.SelectGradeCommand}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type pagemodels:AddCoursePageModel}}, Path=SelectGradeCommand}"
                                         CommandParameter="{Binding .}"
                                         BackgroundColor="#1a1a1a"
                                         TextColor="#ece9e2"

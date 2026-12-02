@@ -19,7 +19,7 @@ namespace GritTrack.Models
         public bool IsPendingSync { get; set; }
 
         [JsonIgnore]
-        public int CompletedCount => Assignments.Count(a => a.IsCompleted);
+        public int CompletedCount => Assignments.Count(assignment => assignment.IsCompleted);
 
         [JsonIgnore]
         public int TotalCount => Assignments.Count;

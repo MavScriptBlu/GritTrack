@@ -70,8 +70,9 @@
                     <Label Grid.Row="0" Grid.Column="0" Text="Credits" FontAttributes="Bold" TextColor="#ece9e2" />
                     <Label Grid.Row="0" Grid.Column="1" Text="{Binding Course.Credits}" TextColor="#ece9e2" />
 
-                    <Label Grid.Row="1" Grid.Column="0" Text="Current Grade" FontAttributes="Bold" TextColor="#ece9e2" />
-                    <Label Grid.Row="1" Grid.Column="1" Text="{Binding Course.CurrentGrade}" TextColor="#ece9e2" />
+                    <!-- grade only shows when signed in -->
+                    <Label Grid.Row="1" Grid.Column="0" Text="Current Grade" FontAttributes="Bold" TextColor="#ece9e2" IsVisible="{Binding IsSignedIn}" />
+                    <Label Grid.Row="1" Grid.Column="1" Text="{Binding Course.CurrentGrade}" TextColor="#ece9e2" IsVisible="{Binding IsSignedIn}" />
                 </Grid>
             </Border>
 
