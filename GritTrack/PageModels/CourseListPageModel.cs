@@ -64,12 +64,30 @@ namespace GritTrack.PageModels
             ApplyPresetScenarioCommand = new RelayCommand<string>(ApplyPresetScenario);
 
             AuthCommand = new RelayCommand(() => _ = ToggleSignInAsync());
-            _authService.SignInChanged += (_, _) => OnPropertyChanged(nameof(AuthButtonText));
+            _authService.SignInChanged += (_, _) => OnSignInChanged();
 
             _ = LoadCoursesAsync(forceReload: false);
         }
 
         public string AuthButtonText => _authService.IsSignedIn ? "Sign out" : "Sign in";
+
+        /// <summary>
+        /// True when someone is logged in. GPA, grades and the what-if simulator only show
+        /// when this is true, cuz a signed out visitor isn't a student. they can browse
+        /// the classes, but the grades aren't theirs to see.
+        /// </summary>
+        public bool IsSignedIn => _authService.IsSignedIn;
+
+        /// <summary>Tells the page the sign in state flipped so the button text and the grade stuff update.</summary>
+        private void OnSignInChanged()
+        {
+            OnPropertyChanged(nameof(AuthButtonText));
+            OnPropertyChanged(nameof(IsSignedIn));
+
+            // signing out with the simulator open would leave GPA numbers sitting on screen
+            if (!_authService.IsSignedIn)
+                IsSimulatorOpen = false;
+        }
 
         private async Task ToggleSignInAsync()
         {
