@@ -20,7 +20,7 @@ namespace GritTrack.Services.Offline
                 return course;
             }
 
-            var existing = queue.FirstOrDefault(change => change.Course.ID == course.ID);
+            PendingChange? existing = queue.FirstOrDefault(change => change.Course.ID == course.ID);
 
             if (kind == PendingChangeKind.Delete)
             {
@@ -52,11 +52,11 @@ namespace GritTrack.Services.Offline
         // changes laid on top, so nothing the user did offline goes missing
         public static List<Course> ApplyTo(IEnumerable<Course> serverCourses, IReadOnlyList<PendingChange> queue)
         {
-            var courses = serverCourses.ToList();
+            List<Course> courses = serverCourses.ToList();
 
-            foreach (var change in queue)
+            foreach (PendingChange change in queue)
             {
-                var index = courses.FindIndex(course => course.ID == change.Course.ID);
+                int index = courses.FindIndex(course => course.ID == change.Course.ID);
 
                 if (change.Kind == PendingChangeKind.Delete)
                 {
@@ -65,7 +65,7 @@ namespace GritTrack.Services.Offline
                     continue;
                 }
 
-                var waiting = Copy(change.Course);
+                Course waiting = Copy(change.Course);
                 waiting.IsPendingSync = true;
 
                 if (index >= 0)
@@ -92,7 +92,7 @@ namespace GritTrack.Services.Offline
         // -1, then -2, ... real IDs from the server are always above 0, so these can't clash
         private static int NextTemporaryId(List<PendingChange> queue)
         {
-            var lowest = queue.Count == 0 ? 0 : Math.Min(0, queue.Min(change => change.Course.ID));
+            int lowest = queue.Count == 0 ? 0 : Math.Min(0, queue.Min(change => change.Course.ID));
             return lowest - 1;
         }
     }

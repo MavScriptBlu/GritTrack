@@ -48,9 +48,9 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Online_SaveGoesStraightToTheServer()
     {
-        var repository = NewRepository();
+        OfflineCourseRepository repository = NewRepository();
 
-        var saved = await repository.SaveCourseAsync(NewCourse("CS101"));
+        Course saved = await repository.SaveCourseAsync(NewCourse("CS101"));
 
         Assert.True(saved.ID > 0);
         Assert.False(saved.IsPendingSync);
@@ -61,11 +61,11 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Offline_SaveIsKeptOnThePhoneAndStillShowsInTheList()
     {
-        var repository = NewRepository();
+        OfflineCourseRepository repository = NewRepository();
         _server.IsDown = true;
 
-        var saved = await repository.SaveCourseAsync(NewCourse("CS101", grade: "B+"));
-        var courses = await repository.GetCoursesAsync();
+        Course saved = await repository.SaveCourseAsync(NewCourse("CS101", grade: "B+"));
+        List<Course> courses = await repository.GetCoursesAsync();
 
         Assert.True(saved.IsPendingSync);
         Assert.True(saved.ID < 0);
@@ -79,12 +79,12 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Offline_ListComesFromTheSavedCopy()
     {
-        var repository = NewRepository();
+        OfflineCourseRepository repository = NewRepository();
         await repository.SaveCourseAsync(NewCourse("CS101"));
         await repository.GetCoursesAsync(); // online load saves the copy
 
         _server.IsDown = true;
-        var courses = await NewRepository().GetCoursesAsync();
+        List<Course> courses = await NewRepository().GetCoursesAsync();
 
         Assert.Equal("CS101", Assert.Single(courses).CourseCode);
     }
@@ -95,7 +95,7 @@ public class OfflineCourseRepositoryTests : IDisposable
         _server.IsDown = true;
         await NewRepository().SaveCourseAsync(NewCourse("CS101"));
 
-        var reopened = NewRepository();
+        OfflineCourseRepository reopened = NewRepository();
         await reopened.GetCoursesAsync();
 
         Assert.Equal(1, reopened.PendingCount);
@@ -104,16 +104,16 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Sync_SendsEverythingAndEmptiesTheList()
     {
-        var repository = NewRepository();
-        var existing = await repository.SaveCourseAsync(NewCourse("CS101"));
+        OfflineCourseRepository repository = NewRepository();
+        Course existing = await repository.SaveCourseAsync(NewCourse("CS101"));
 
         _server.IsDown = true;
-        var offlineCourse = await repository.SaveCourseAsync(NewCourse("CS202"));
+        Course offlineCourse = await repository.SaveCourseAsync(NewCourse("CS202"));
         existing.Name = "Renamed";
         await repository.SaveCourseAsync(existing);
 
         _server.IsDown = false;
-        var result = await repository.SyncAsync();
+        SyncResult result = await repository.SyncAsync();
 
         Assert.Equal(new SyncResult(SentCount: 2, ProblemCount: 0, StillWaitingCount: 0, StillOffline: false), result);
         Assert.Equal(0, repository.PendingCount);
@@ -121,18 +121,18 @@ public class OfflineCourseRepositoryTests : IDisposable
         Assert.Contains(_server.Courses, course => course.Name == "Renamed");
 
         // the course made offline got a real ID, and the app was told so it can move its assignments
-        var realId = _server.Courses.Single(course => course.CourseCode == "CS202").ID;
+        int realId = _server.Courses.Single(course => course.CourseCode == "CS202").ID;
         Assert.Equal((offlineCourse.ID, realId), Assert.Single(_idMoves));
     }
 
     [Fact]
     public async Task Sync_WhileStillOffline_KeepsEverythingWaiting()
     {
-        var repository = NewRepository();
+        OfflineCourseRepository repository = NewRepository();
         _server.IsDown = true;
         await repository.SaveCourseAsync(NewCourse("CS101"));
 
-        var result = await repository.SyncAsync();
+        SyncResult result = await repository.SyncAsync();
 
         Assert.True(result.StillOffline);
         Assert.Equal(0, result.SentCount);
@@ -142,14 +142,14 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Sync_WhenTheServerSaysNo_KeepsThatChangeWithTheReason()
     {
-        var repository = NewRepository();
+        OfflineCourseRepository repository = NewRepository();
         _server.IsDown = true;
         await repository.SaveCourseAsync(NewCourse("DUPE"));
         await repository.SaveCourseAsync(NewCourse("FINE"));
 
         _server.IsDown = false;
         _server.RejectedCourseCode = "DUPE";
-        var result = await repository.SyncAsync();
+        SyncResult result = await repository.SyncAsync();
 
         Assert.Equal(1, result.SentCount);
         Assert.Equal(1, result.ProblemCount);
@@ -163,7 +163,7 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Sync_RunTwice_NeverSendsTheSameChangeTwice()
     {
-        var repository = NewRepository();
+        OfflineCourseRepository repository = NewRepository();
         _server.IsDown = true;
         await repository.SaveCourseAsync(NewCourse("CS101"));
         _server.IsDown = false;
@@ -177,12 +177,12 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Offline_EditKeepsTheCoursesAssignments()
     {
-        var repository = NewRepository();
-        var saved = await repository.SaveCourseAsync(NewCourse("CS101"));
+        OfflineCourseRepository repository = NewRepository();
+        Course saved = await repository.SaveCourseAsync(NewCourse("CS101"));
         _server.Assignments[saved.ID] = new List<Assignment> { new() { ID = 5, Title = "Lab 1" } };
 
         _server.IsDown = true;
-        var edited = await repository.SaveCourseAsync(new Course { ID = saved.ID, Name = "Renamed", CourseCode = "CS101", CurrentGrade = "A" });
+        Course edited = await repository.SaveCourseAsync(new Course { ID = saved.ID, Name = "Renamed", CourseCode = "CS101", CurrentGrade = "A" });
 
         Assert.Equal("Lab 1", Assert.Single(edited.Assignments).Title);
     }
@@ -190,8 +190,8 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Offline_DeleteIsQueuedAndTheCourseLeavesTheList()
     {
-        var repository = NewRepository();
-        var saved = await repository.SaveCourseAsync(NewCourse("CS101"));
+        OfflineCourseRepository repository = NewRepository();
+        Course saved = await repository.SaveCourseAsync(NewCourse("CS101"));
         await repository.GetCoursesAsync();
 
         _server.IsDown = true;
@@ -260,8 +260,8 @@ public class OfflineCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Sync_WhenTheCourseIsAlreadyGoneOnTheServer_DropsTheChange()
     {
-        var repository = NewRepository();
-        var saved = await repository.SaveCourseAsync(NewCourse("CS101"));
+        OfflineCourseRepository repository = NewRepository();
+        Course saved = await repository.SaveCourseAsync(NewCourse("CS101"));
 
         _server.IsDown = true;
         saved.Name = "Edited offline";
@@ -269,7 +269,7 @@ public class OfflineCourseRepositoryTests : IDisposable
 
         _server.IsDown = false;
         _server.Courses.Clear(); // someone else deleted it meanwhile
-        var result = await repository.SyncAsync();
+        SyncResult result = await repository.SyncAsync();
 
         Assert.Equal(0, result.ProblemCount);
         Assert.Equal(0, repository.PendingCount);

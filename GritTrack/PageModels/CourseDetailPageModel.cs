@@ -118,7 +118,6 @@ namespace GritTrack.PageModels
             _authService = authService;
             _photoService = photoService;
             _reminderService = reminderService;
-            _authService.SignInChanged += (_, _) => OnPropertyChanged(nameof(IsSignedIn));
 
             OpenAssignmentCommand = new RelayCommand<AssignmentRowItem>(row =>
             {
@@ -137,6 +136,8 @@ namespace GritTrack.PageModels
             RemovePhotoCommand = new RelayCommand(() => _ = RemovePhotoAsync());
             ToggleReminderCommand = new RelayCommand(() => _ = ToggleReminderAsync());
             ToggleDoneCommand = new RelayCommand(() => _ = ToggleDoneAsync());
+
+            _authService.SignInChanged += (_, _) => OnPropertyChanged(nameof(IsSignedIn));
 
             GoBackCommand = new RelayCommand(() => _ = _navigation.GoToAsync(Routes.Back));
             EditCommand = new RelayCommand(() => _ = _navigation.GoToAsync(
@@ -164,7 +165,7 @@ namespace GritTrack.PageModels
         private void ShowAssignments()
         {
             Assignments.Clear();
-            foreach (var assignment in Course.Assignments.OrderBy(assignment => assignment.DueDate))
+            foreach (Assignment assignment in Course.Assignments.OrderBy(assignment => assignment.DueDate))
                 Assignments.Add(new AssignmentRowItem(assignment, _photoService.GetFullPath));
 
             OnPropertyChanged(nameof(HasAssignments));
@@ -174,7 +175,7 @@ namespace GritTrack.PageModels
         // getPhoto is either "open the camera" or "open the gallery"
         private async Task AttachPhotoAsync(Func<Task<PhotoResult>> getPhoto)
         {
-            var row = SelectedAssignment;
+            AssignmentRowItem? row = SelectedAssignment;
             if (row is null || IsSheetBusy)
                 return;
 
@@ -183,7 +184,7 @@ namespace GritTrack.PageModels
 
             try
             {
-                var result = await getPhoto();
+                PhotoResult result = await getPhoto();
 
                 // backing out isn't an error, so say nothing
                 if (result.Status == PhotoStatus.Cancelled)
@@ -195,9 +196,17 @@ namespace GritTrack.PageModels
                     return;
                 }
 
-                var oldPhoto = row.Assignment.PhotoFileName;
+                string? oldPhoto = row.Assignment.PhotoFileName;
                 row.Assignment.PhotoFileName = result.FileName;
-                await _courseRepository.UpdateAssignmentLocalAsync(Course.ID, row.Assignment);
+
+                if (!await TrySaveAssignmentAsync(row))
+                {
+                    // the save didn't stick, so put the old photo back and
+                    // clean up the new copy so it doesn't sit there forever
+                    row.Assignment.PhotoFileName = oldPhoto;
+                    _photoService.Delete(result.FileName);
+                    return;
+                }
 
                 // the new one is saved, so the one it replaced can go
                 _photoService.Delete(oldPhoto);
@@ -213,13 +222,20 @@ namespace GritTrack.PageModels
 
         private async Task RemovePhotoAsync()
         {
-            var row = SelectedAssignment;
+            AssignmentRowItem? row = SelectedAssignment;
             if (row is null || IsSheetBusy || !row.HasPhoto)
                 return;
 
-            var oldPhoto = row.Assignment.PhotoFileName;
+            string? oldPhoto = row.Assignment.PhotoFileName;
             row.Assignment.PhotoFileName = null;
-            await _courseRepository.UpdateAssignmentLocalAsync(Course.ID, row.Assignment);
+
+            if (!await TrySaveAssignmentAsync(row))
+            {
+                // keep the photo if we couldn't save that it's gone
+                row.Assignment.PhotoFileName = oldPhoto;
+                return;
+            }
+
             _photoService.Delete(oldPhoto);
 
             row.Refresh();
@@ -228,7 +244,7 @@ namespace GritTrack.PageModels
 
         private async Task ToggleReminderAsync()
         {
-            var row = SelectedAssignment;
+            AssignmentRowItem? row = SelectedAssignment;
             if (row is null || IsSheetBusy)
                 return;
 
@@ -236,22 +252,39 @@ namespace GritTrack.PageModels
 
             try
             {
-                if (row.Assignment.ReminderOn)
+                bool wasOn = row.Assignment.ReminderOn;
+                string message;
+
+                if (wasOn)
                 {
-                    _reminderService.Cancel(row.Assignment);
+                    // the notification gets cancelled after the save below sticks
                     row.Assignment.ReminderOn = false;
-                    SheetMessage = "Reminder turned off.";
+                    message = "Reminder turned off.";
                 }
                 else
                 {
-                    var result = await _reminderService.ScheduleAsync(row.Assignment, Course.CourseCode);
+                    ReminderResult result = await _reminderService.ScheduleAsync(row.Assignment, Course.CourseCode);
                     row.Assignment.ReminderOn = result.Status == ReminderStatus.Scheduled;
 
                     // covers the bad cases too: notifications off, already due, not on this device
-                    SheetMessage = result.Message;
+                    message = result.Message;
                 }
 
-                await _courseRepository.UpdateAssignmentLocalAsync(Course.ID, row.Assignment);
+                if (!await TrySaveAssignmentAsync(row))
+                {
+                    // the phone and the saved file have to agree, so undo a reminder
+                    // that just got scheduled and put the switch back where it was
+                    if (!wasOn && row.Assignment.ReminderOn)
+                        _reminderService.Cancel(row.Assignment);
+
+                    row.Assignment.ReminderOn = wasOn;
+                    return;
+                }
+
+                if (wasOn)
+                    _reminderService.Cancel(row.Assignment);
+
+                SheetMessage = message;
                 row.Refresh();
             }
             finally
@@ -262,22 +295,53 @@ namespace GritTrack.PageModels
 
         private async Task ToggleDoneAsync()
         {
-            var row = SelectedAssignment;
+            AssignmentRowItem? row = SelectedAssignment;
             if (row is null || IsSheetBusy)
                 return;
 
-            row.Assignment.IsCompleted = !row.Assignment.IsCompleted;
+            bool wasCompleted = row.Assignment.IsCompleted;
+            bool wasReminderOn = row.Assignment.ReminderOn;
+
+            row.Assignment.IsCompleted = !wasCompleted;
 
             // no point reminding about something that's finished
-            if (row.Assignment.IsCompleted && row.Assignment.ReminderOn)
-            {
-                _reminderService.Cancel(row.Assignment);
+            bool dropReminder = row.Assignment.IsCompleted && wasReminderOn;
+            if (dropReminder)
                 row.Assignment.ReminderOn = false;
+
+            if (!await TrySaveAssignmentAsync(row))
+            {
+                // nothing saved, so nothing changes. the reminder is still scheduled too
+                row.Assignment.IsCompleted = wasCompleted;
+                row.Assignment.ReminderOn = wasReminderOn;
+                return;
             }
 
-            await _courseRepository.UpdateAssignmentLocalAsync(Course.ID, row.Assignment);
+            // only cancel the phone notification once the save stuck
+            if (dropReminder)
+                _reminderService.Cancel(row.Assignment);
+
             row.Refresh();
             SheetMessage = row.Assignment.IsCompleted ? "Marked done. Nice." : "Marked not done.";
+        }
+
+        /// <summary>
+        /// Saves one assignment to the phone (local-assignments.json).
+        /// Returns false and puts a message on the card when the file can't be written,
+        /// so a full phone or a locked file shows up as a message instead of a silent crash.
+        /// </summary>
+        private async Task<bool> TrySaveAssignmentAsync(AssignmentRowItem row)
+        {
+            try
+            {
+                await _courseRepository.UpdateAssignmentLocalAsync(Course.ID, row.Assignment);
+                return true;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                SheetMessage = "Couldn't save that on this phone. Try again.";
+                return false;
+            }
         }
 
         private async Task DeleteAsync()
@@ -297,7 +361,7 @@ namespace GritTrack.PageModels
                 });
 
                 // the course is gone, so its reminders and photos go with it
-                foreach (var row in Assignments)
+                foreach (AssignmentRowItem row in Assignments)
                 {
                     _reminderService.Cancel(row.Assignment);
                     _photoService.Delete(row.Assignment.PhotoFileName);

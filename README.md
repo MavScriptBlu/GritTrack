@@ -95,18 +95,18 @@ GritTrack/
 
 Important application components include:
 
-- `MauiProgram.cs` — configures the MAUI application and dependency injection.
+- `MauiProgram.cs`: configures the MAUI application and dependency injection.
 - `AppShell.xaml` - hosts the bottom tab bar (Courses and Mid-State Hub). The Courses tab title comes from `AppShellViewModel`. Pushed pages are registered in `AppShell.xaml.cs` using the names in `Services/Routes.cs`.
-- `INavigationService` / `ShellNavigationService` — the only place that talks to `Shell`. Page models call it to navigate and show alerts, so the pages themselves have no navigation code.
-- `CourseListPageModel` — manages courses, starting GPA data, GPA recalculation, course search, the what-if GPA simulator, and course actions.
+- `INavigationService` / `ShellNavigationService`: the only place that talks to `Shell`. Page models call it to navigate and show alerts, so the pages themselves have no navigation code.
+- `CourseListPageModel`: manages courses, starting GPA data, GPA recalculation, course search, the what-if GPA simulator, and course actions.
 - `CourseListPageModelServices` - one bag holding the login, sync, photo and reminder services so `CourseListPageModel` keeps its constructor short.
 - `MidStateHubPageModel` - the Mid-State Hub tab: portal links, course picker, and the syllabus importer.
-- `ValidatedField` / `ErrorBanner` (in `Controls/`) — the shared form box with pink error state and the big error card.
-- `SimulatedAssignmentItem` — one upcoming assignment and its expected score in the what-if simulator.
-- `GpaCalculatorService` — calculates GPA values and academic status.
-- `ICourseRepository` — abstracts course storage.
-- `IGpaProfileRepository` — abstracts starting GPA storage.
-- `ThemeService` — updates the application theme according to GPA status.
+- `ValidatedField` / `ErrorBanner` (in `Controls/`): the shared form box with pink error state and the big error card.
+- `SimulatedAssignmentItem`: one upcoming assignment and its expected score in the what-if simulator.
+- `GpaCalculatorService`: calculates GPA values and academic status.
+- `ICourseRepository`: abstracts course storage.
+- `IGpaProfileRepository`: abstracts starting GPA storage.
+- `ThemeService`: updates the application theme according to GPA status.
 
 ### Navigation (MVVM)
 
@@ -289,7 +289,24 @@ The app has one demo account. The user name is `demo`. The password is whatever 
 
 ## AI Use Note
 
-I used Claude (Anthropic's AI) as a coding partner on this project. It helped me write and review code, tests and docs, and it ran the builds and tests. I picked the features, made the calls on what to keep, and I can explain how every part works. The final project pieces it helped most with are offline sync, the photo service and the reminder service.
+I used AI on this project, and I can explain every part of the code it touched.
+
+**What I used**
+
+- **Claude (Anthropic)** was my main coding partner. It wrote and reviewed code, tests and docs, and ran the builds and tests.
+- **Codex** did a second, separate review on the big final project pull request (#101). It caught three real bugs that are fixed now (see the 2026-11-27 final project entry in [docs/CHANGELOG.md](docs/CHANGELOG.md)).
+- **Codacy and Sonar** scanned the pull requests. They caught a `switch` with no `default` and a constructor with too many parameters, both fixed.
+
+**How I ran it**
+
+- I picked Option 1 and the features, and the proposal ([docs/final-project-proposal.md](docs/final-project-proposal.md)) lays out every failure case I wanted handled.
+- Work went in as branches and pull requests, and fixes came in as their own small PRs so I could read each one. Nothing merged without me reading it.
+- I didn't let one AI check its own work. A second tool reviewed it, and the tests had to pass.
+- The rules the AI follows in this repo (commands, layout, no `var`, update the docs) are in [AGENTS.md](AGENTS.md).
+
+**What it helped with most**
+
+Offline sync, the photo service, the reminder service, the tests for all three, and the docs.
 
 ## Contributing
 

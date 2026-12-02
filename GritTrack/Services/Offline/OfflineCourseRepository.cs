@@ -60,7 +60,7 @@ namespace GritTrack.Services.Offline
             await _gate.WaitAsync();
             try
             {
-                var pending = await LoadPendingAsync();
+                List<PendingChange> pending = await LoadPendingAsync();
                 List<Course> serverCourses;
 
                 try
@@ -78,7 +78,7 @@ namespace GritTrack.Services.Offline
                 courses = PendingChangeRules.ApplyTo(serverCourses, pending);
 
                 // courses from the saved copy or the waiting list come without assignments
-                foreach (var course in courses.Where(course => course.Assignments.Count == 0))
+                foreach (Course course in courses.Where(course => course.Assignments.Count == 0))
                     course.Assignments = await _inner.GetAssignmentsLocalAsync(course.ID);
             }
             finally
@@ -97,8 +97,8 @@ namespace GritTrack.Services.Offline
             await _gate.WaitAsync();
             try
             {
-                var pending = await LoadPendingAsync();
-                var isNew = course.ID == 0;
+                List<PendingChange> pending = await LoadPendingAsync();
+                bool isNew = course.ID == 0;
 
                 // a negative ID means the server has never seen this course, so
                 // there's nothing to call: just update what's waiting
@@ -144,7 +144,7 @@ namespace GritTrack.Services.Offline
             await _gate.WaitAsync();
             try
             {
-                var pending = await LoadPendingAsync();
+                List<PendingChange> pending = await LoadPendingAsync();
 
                 if (courseId < 0)
                 {
@@ -171,7 +171,7 @@ namespace GritTrack.Services.Offline
                     {
                         IsOffline = true;
 
-                        var cached = (await _cacheFile.ReadAsync()).FirstOrDefault(course => course.ID == courseId);
+                        Course? cached = (await _cacheFile.ReadAsync()).FirstOrDefault(course => course.ID == courseId);
                         await QueueAsync(pending, PendingChangeKind.Delete, cached ?? new Course { ID = courseId });
                     }
                 }
@@ -196,18 +196,18 @@ namespace GritTrack.Services.Offline
 
         public async Task<SyncResult> SyncAsync()
         {
-            var sentCount = 0;
-            var problemCount = 0;
-            var waitingCount = 0;
-            var stillOffline = false;
+            int sentCount = 0;
+            int problemCount = 0;
+            int waitingCount = 0;
+            bool stillOffline = false;
 
             await _gate.WaitAsync();
             try
             {
-                var pending = await LoadPendingAsync();
+                List<PendingChange> pending = await LoadPendingAsync();
 
                 // go through a copy, because changes come off the real list as they go through
-                foreach (var change in pending.ToList())
+                foreach (PendingChange change in pending.ToList())
                 {
                     SendResult sendResult = await TrySendAsync(change);
                     SendOutcome outcome = sendResult.Outcome;
@@ -254,7 +254,7 @@ namespace GritTrack.Services.Offline
             await _gate.WaitAsync();
             try
             {
-                var pending = await LoadPendingAsync();
+                List<PendingChange> pending = await LoadPendingAsync();
                 removed = pending.RemoveAll(change => change.Problem is not null);
                 if (removed > 0)
                     await _pendingFile.WriteAsync(pending);
@@ -354,13 +354,13 @@ namespace GritTrack.Services.Offline
 
         private async Task<Course> QueueAsync(List<PendingChange> pending, PendingChangeKind kind, Course course)
         {
-            var snapshot = PendingChangeRules.Copy(course);
+            Course snapshot = PendingChangeRules.Copy(course);
             snapshot.GradePoints = _gradePointsFor(snapshot.CurrentGrade);
 
-            var queued = PendingChangeRules.Add(pending, kind, snapshot);
+            Course queued = PendingChangeRules.Add(pending, kind, snapshot);
             await _pendingFile.WriteAsync(pending);
 
-            var result = PendingChangeRules.Copy(queued);
+            Course result = PendingChangeRules.Copy(queued);
             result.IsPendingSync = true;
 
             // the edit form sends a course with no assignments on it, so put them back
@@ -372,7 +372,7 @@ namespace GritTrack.Services.Offline
 
         private async Task UpdateCacheAsync(Action<List<Course>> change)
         {
-            var cache = await _cacheFile.ReadAsync();
+            List<Course> cache = await _cacheFile.ReadAsync();
             change(cache);
             await _cacheFile.WriteAsync(cache);
         }
