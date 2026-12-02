@@ -40,7 +40,7 @@ public class FakeCourseRepository : ICourseRepository
         }
         else
         {
-            var index = Courses.FindIndex(existing => existing.ID == course.ID);
+            int index = Courses.FindIndex(existing => existing.ID == course.ID);
             if (index < 0)
                 throw new ApiNotFoundException("That course no longer exists.");
 
@@ -63,11 +63,11 @@ public class FakeCourseRepository : ICourseRepository
     }
 
     public Task<List<Assignment>> GetAssignmentsLocalAsync(int courseId)
-        => Task.FromResult(Assignments.TryGetValue(courseId, out var found) ? found.ToList() : new List<Assignment>());
+        => Task.FromResult(Assignments.TryGetValue(courseId, out List<Assignment>? found) ? found.ToList() : new List<Assignment>());
 
     public Task<AssignmentImportResult> SaveAssignmentsLocalAsync(int courseId, IEnumerable<Assignment> assignments)
     {
-        var added = assignments.ToList();
+        List<Assignment> added = assignments.ToList();
         Assignments[courseId] = added;
         return Task.FromResult(new AssignmentImportResult(added.Count, 0, added));
     }

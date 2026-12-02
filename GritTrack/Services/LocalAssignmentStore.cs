@@ -65,11 +65,11 @@ namespace GritTrack.Services
             await _gate.WaitAsync();
             try
             {
-                var all = await LoadAsync();
-                if (!all.TryGetValue(courseId, out var existing))
+                Dictionary<int, List<Assignment>> all = await LoadAsync();
+                if (!all.TryGetValue(courseId, out List<Assignment>? existing))
                     return;
 
-                var index = existing.FindIndex(stored => stored.ID == assignment.ID);
+                int index = existing.FindIndex(stored => stored.ID == assignment.ID);
                 if (index < 0)
                     return;
 
@@ -89,8 +89,8 @@ namespace GritTrack.Services
             await _gate.WaitAsync();
             try
             {
-                var all = await LoadAsync();
-                if (!all.Remove(fromCourseId, out var assignments))
+                Dictionary<int, List<Assignment>> all = await LoadAsync();
+                if (!all.Remove(fromCourseId, out List<Assignment>? assignments))
                     return;
 
                 all[toCourseId] = assignments;

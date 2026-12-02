@@ -12,7 +12,7 @@ public class ReminderPlannerTests
     [Fact]
     public void DueLaterThisWeek_RemindsAtNineTheDayBefore()
     {
-        var remindAt = ReminderPlanner.GetReminderTime(DueOn(new DateTime(2026, 11, 13)), Now);
+        DateTime? remindAt = ReminderPlanner.GetReminderTime(DueOn(new DateTime(2026, 11, 13)), Now);
 
         Assert.Equal(new DateTime(2026, 11, 12, 9, 0, 0), remindAt);
     }
@@ -20,7 +20,7 @@ public class ReminderPlannerTests
     [Fact]
     public void DueTomorrow_DayBeforeAlreadyPassed_RemindsOnTheDueDay()
     {
-        var remindAt = ReminderPlanner.GetReminderTime(DueOn(new DateTime(2026, 11, 11)), Now);
+        DateTime? remindAt = ReminderPlanner.GetReminderTime(DueOn(new DateTime(2026, 11, 11)), Now);
 
         Assert.Equal(new DateTime(2026, 11, 11, 9, 0, 0), remindAt);
     }
@@ -40,7 +40,7 @@ public class ReminderPlannerTests
     [Fact]
     public void AlreadyDone_NeverReminds()
     {
-        var assignment = DueOn(Now.AddDays(5));
+        Assignment assignment = DueOn(Now.AddDays(5));
         assignment.IsCompleted = true;
 
         Assert.Null(ReminderPlanner.GetReminderTime(assignment, Now));
@@ -49,7 +49,7 @@ public class ReminderPlannerTests
     [Fact]
     public void Title_SaysTomorrowOrToday()
     {
-        var assignment = DueOn(new DateTime(2026, 11, 13));
+        Assignment assignment = DueOn(new DateTime(2026, 11, 13));
 
         Assert.Equal("Due tomorrow: Lab 4", ReminderPlanner.GetTitle(assignment, new DateTime(2026, 11, 12, 9, 0, 0)));
         Assert.Equal("Due today: Lab 4", ReminderPlanner.GetTitle(assignment, new DateTime(2026, 11, 13, 9, 0, 0)));
@@ -58,7 +58,7 @@ public class ReminderPlannerTests
     [Fact]
     public void Message_NamesTheCourse()
     {
-        var message = ReminderPlanner.GetMessage(DueOn(new DateTime(2026, 11, 13)), "CS101");
+        string message = ReminderPlanner.GetMessage(DueOn(new DateTime(2026, 11, 13)), "CS101");
 
         Assert.Equal("CS101 is due Fri, Nov 13. You got this.", message);
     }

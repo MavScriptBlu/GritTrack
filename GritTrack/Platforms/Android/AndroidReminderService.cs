@@ -11,14 +11,14 @@ namespace GritTrack.Platforms.Android
     {
         public async Task<ReminderResult> ScheduleAsync(Assignment assignment, string courseCode)
         {
-            var remindAt = ReminderPlanner.GetReminderTime(assignment, DateTime.Now);
+            DateTime? remindAt = ReminderPlanner.GetReminderTime(assignment, DateTime.Now);
             if (remindAt is null)
                 return new ReminderResult(ReminderStatus.TooLate, "This one is already due, so there's nothing left to remind you about.");
 
             try
             {
                 // Android 13+ asks the user before an app can show notifications
-                var allowed = await LocalNotificationCenter.Current.AreNotificationsEnabled()
+                bool allowed = await LocalNotificationCenter.Current.AreNotificationsEnabled()
                     || await LocalNotificationCenter.Current.RequestNotificationPermission();
 
                 if (!allowed)

@@ -16,11 +16,11 @@ namespace GritTrack.Services.Reminders
             if (assignment.IsCompleted)
                 return null;
 
-            var dayBefore = assignment.DueDate.Date.AddDays(-1).AddHours(ReminderHour);
+            DateTime dayBefore = assignment.DueDate.Date.AddDays(-1).AddHours(ReminderHour);
             if (dayBefore > now)
                 return dayBefore;
 
-            var dueDay = assignment.DueDate.Date.AddHours(ReminderHour);
+            DateTime dueDay = assignment.DueDate.Date.AddHours(ReminderHour);
             return dueDay > now ? dueDay : null;
         }
 
@@ -31,7 +31,7 @@ namespace GritTrack.Services.Reminders
 
         public static string GetMessage(Assignment assignment, string courseCode)
         {
-            var course = string.IsNullOrWhiteSpace(courseCode) ? "Your assignment" : courseCode;
+            string course = string.IsNullOrWhiteSpace(courseCode) ? "Your assignment" : courseCode;
             return $"{course} is due {assignment.DueDate:ddd, MMM d}. You got this.";
         }
     }

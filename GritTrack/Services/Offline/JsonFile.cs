@@ -20,7 +20,7 @@ namespace GritTrack.Services.Offline
                 if (!File.Exists(_path))
                     return new T();
 
-                var json = await File.ReadAllTextAsync(_path);
+                string json = await File.ReadAllTextAsync(_path);
                 return JsonSerializer.Deserialize<T>(json) ?? new T();
             }
             catch (Exception exception) when (exception is IOException or JsonException)
@@ -31,7 +31,7 @@ namespace GritTrack.Services.Offline
 
         public async Task WriteAsync(T value)
         {
-            var tempPath = _path + ".tmp";
+            string tempPath = _path + ".tmp";
             await File.WriteAllTextAsync(tempPath, JsonSerializer.Serialize(value));
             File.Move(tempPath, _path, overwrite: true);
         }

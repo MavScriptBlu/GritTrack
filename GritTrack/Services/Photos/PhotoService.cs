@@ -13,14 +13,14 @@ namespace GritTrack.Services.Photos
             try
             {
                 // ask for the camera the first time. if they say no, tell them how to fix it
-                var permission = await Permissions.CheckStatusAsync<Permissions.Camera>();
+                PermissionStatus permission = await Permissions.CheckStatusAsync<Permissions.Camera>();
                 if (permission != PermissionStatus.Granted)
                     permission = await Permissions.RequestAsync<Permissions.Camera>();
 
                 if (permission != PermissionStatus.Granted)
                     return new PhotoResult(PhotoStatus.PermissionDenied, null, "Camera access is off for GritTrack. Turn it on in your device Settings, or pick a photo from the gallery.");
 
-                var photo = await MediaPicker.Default.CapturePhotoAsync();
+                FileResult? photo = await MediaPicker.Default.CapturePhotoAsync();
                 return await KeepCopyAsync(photo);
             }
             catch (FeatureNotSupportedException)
@@ -41,7 +41,7 @@ namespace GritTrack.Services.Photos
         {
             try
             {
-                var photos = await MediaPicker.Default.PickPhotosAsync(new MediaPickerOptions { SelectionLimit = 1 });
+                IEnumerable<FileResult>? photos = await MediaPicker.Default.PickPhotosAsync(new MediaPickerOptions { SelectionLimit = 1 });
                 return await KeepCopyAsync(photos?.FirstOrDefault());
             }
             catch (PermissionException)
@@ -80,11 +80,11 @@ namespace GritTrack.Services.Photos
 
             Directory.CreateDirectory(PhotoFolder);
 
-            var extension = Path.GetExtension(photo.FileName);
-            var fileName = Guid.NewGuid().ToString("N") + (string.IsNullOrEmpty(extension) ? ".jpg" : extension);
+            string extension = Path.GetExtension(photo.FileName);
+            string fileName = Guid.NewGuid().ToString("N") + (string.IsNullOrEmpty(extension) ? ".jpg" : extension);
 
-            await using (var source = await photo.OpenReadAsync())
-            await using (var target = File.Create(GetFullPath(fileName)))
+            await using (Stream source = await photo.OpenReadAsync())
+            await using (FileStream target = File.Create(GetFullPath(fileName)))
             {
                 await source.CopyToAsync(target);
             }
