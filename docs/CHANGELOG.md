@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-02 (final project hand-in)
+
+### Added
+
+- `docs/final-project-video-script.md`: the full read-along script for the 5 to 8 minute video, clip by clip, with what to have open on screen and a setup checklist.
+- `AGENTS.md` is back, but short and clean this time: what the repo is, the layout, the real build and test commands, and my house rules for AI tools. The old one was mostly pasted chat logs.
+
+### Fixed
+
+- Photo, reminder and done changes on an assignment had no error path for the save to the phone. If writing `local-assignments.json` failed, the command blew up with no message and a new photo was left sitting in the photos folder. `CourseDetailPageModel` now runs every save through `TrySaveAssignmentAsync`, which shows "Couldn't save that on this phone. Try again." and puts things back: the old photo stays and the new copy is deleted, the reminder switch flips back (and a just-scheduled one is cancelled), done flips back. Reminders only get cancelled on the phone once the save sticks.
+- The course list had the offline sync card in it twice after a merge. One copy now.
+
+### Changed
+
+- Brought main's finals day fixes into the final project: GPA and grades hide when signed out, the repo cleanup, the Postman copies in the root are gone.
+- Took `var` out of the final project code and its tests (`Services/Offline`, `LocalAssignmentStore`, `ReminderPlanner`, `PhotoService`, `AndroidReminderService`, `CourseDetailPageModel`, and the offline, rules, reminder and fake repository test files). Real types everywhere now.
+- README AI Use Note says which tools I used (Claude, Codex, Codacy and Sonar), how I ran them, and points at `AGENTS.md`.
+- `docs/final-project.md` points at the video script and lists the save-failure path.
+
+### Removed
+
+- `GritTrack.Tests/`: an older copy of the offline, rules, reminder and GPA tests. The real ones moved into `GritTrack.App.Tests` back on 2026-11-17 (and that copy has 3 more offline tests), but the old folder and its line in `GritTrack.slnx` stuck around, so the same tests ran twice.
+
 ## 2026-12-02 (repo cleanup)
 
 No app or API code changed in this one. It's all junk files, the ignore list and `.env.example`.

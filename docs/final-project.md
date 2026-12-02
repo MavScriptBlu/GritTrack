@@ -43,6 +43,8 @@ Only the file **name** is saved, not the full path, because the app's folder can
 
 Failure paths: no camera (`NotAvailable`), permission denied (`PermissionDenied`), backed out (`Cancelled`, no message), anything else (`Failed`). Each one comes back as a `PhotoResult` with a message that goes straight on the card.
 
+If the photo comes back fine but saving its name to `local-assignments.json` fails (phone full, file locked), the card says "Couldn't save that on this phone. Try again.", the old photo stays, and the new copy gets deleted so it doesn't pile up. Remove Photo, the reminder switch and Mark Done all go through the same `TrySaveAssignmentAsync` check in `CourseDetailPageModel`, and they put things back the way they were if the save fails.
+
 ## 2. Offline mode + sync
 
 | Piece | File | Job |
@@ -148,11 +150,17 @@ The tests can't open a camera or show a notification. Before the video, on the A
 4. Stop the API. Add a course, see **Waiting to sync**. Start the API, tap **Sync Now**.
 5. Turn on a reminder for something due in a couple of days. Deny notifications once to see that message too.
 
-## Video order (5 to 8 minutes)
+## Video (5 to 8 minutes)
 
-1. The app: browse, sign in, one normal create so login is shown working.
-2. Photos: camera, then gallery, then reopen the app to show it stuck.
-3. Offline: stop the API, make a change, show the card, start the API, **Sync Now**. Show the row in the database.
-4. Reminder: turn one on, show the message with the date.
-5. Tests: run `dotnet test` on both projects.
-6. Code walk: `OfflineCourseRepository` and `PendingChangeRules` (the part I'm proudest of), then `PhotoService`.
+The full read-along script, clip by clip with what to have on screen, is in [final-project-video-script.md](final-project-video-script.md).
+
+Short version of the order:
+
+1. Intro: Option 1, what I added.
+2. The API and SQL Server running, login shown working.
+3. Photos: camera, then gallery, then reopen the app to show it stuck.
+4. Offline: stop the API, make a change, show the card, start the API, **Sync Now**. Show the row in the database.
+5. Reminder: turn one on, show the message with the date.
+6. Code walk: `MauiProgram`, `OfflineCourseRepository` and `PendingChangeRules` (the part I'm proudest of), `PhotoService`, `CourseDetailPageModel`.
+7. Tests: run `dotnet test` on both projects.
+8. How I used AI.
