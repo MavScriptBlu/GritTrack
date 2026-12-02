@@ -101,6 +101,9 @@ namespace GritTrack.PageModels
         public RelayCommand ToggleReminderCommand { get; }
         public RelayCommand ToggleDoneCommand { get; }
 
+        /// <summary>True when someone is logged in. the grade row hides when nobody is, same as the course list.</summary>
+        public bool IsSignedIn => _authService.IsSignedIn;
+
         public RelayCommand GoBackCommand { get; }
         public RelayCommand EditCommand { get; }
 
@@ -115,6 +118,7 @@ namespace GritTrack.PageModels
             _authService = authService;
             _photoService = photoService;
             _reminderService = reminderService;
+            _authService.SignInChanged += (_, _) => OnPropertyChanged(nameof(IsSignedIn));
 
             OpenAssignmentCommand = new RelayCommand<AssignmentRowItem>(row =>
             {
@@ -150,7 +154,7 @@ namespace GritTrack.PageModels
 
         public void ApplyQueryAttributes(IDictionary<string, object> query)
         {
-            if (query.TryGetValue(QueryKeys.Course, out var value) && value is Course course)
+            if (query.TryGetValue(QueryKeys.Course, out object? value) && value is Course course)
             {
                 Course = course;
                 ShowAssignments();

@@ -1,6 +1,45 @@
 # Changelog
 
-## 2026-11-27
+## 2026-12-02 (repo cleanup)
+
+No app or API code changed in this one. It's all junk files, the ignore list and `.env.example`.
+
+### Removed
+
+- `desktop.ini`: the little file OneDrive drops in a folder to give it the OneDrive icon. Means nothing to anyone else.
+- `GritTrack.iml`: a JetBrains (Rider) project file from the very first commit. It pointed at a build folder and nothing used it.
+- `docs/CHANGELOG-ITLaptop15.md` and `docs/mid-state-hub-ITLaptop15.md`: OneDrive "conflict copies" (it tacks the PC name on when two computers edit the same file). Both were older copies of the real docs. Everything in them is already in `CHANGELOG.md` and `mid-state-hub.md`, and the hub copy even called the button "Grab Assignments" when the app says "Parse Assignments".
+- `docs/whatif-validation.patch`: a leftover patch file. Its changes (`ErrorBanner`, `ValidatedField` and friends) are already in the code.
+- `.github/workflows/post-merge.sh`: a script that was supposed to rebuild the API after a pull. GitHub only runs `.yml` files from that folder so it never ran, and its `cd` pointed it at the wrong folder anyway.
+- `GritTrack.Api/.gitignore`: said the same thing as the root `.gitignore`. The root one covers it all now.
+- `.vscode/settings.json` is off GitHub. `.gitignore` already said to ignore `.vscode`, but the file got committed before that line was added, so git kept tracking it. Editor settings are per person.
+
+### Changed
+
+- `.gitignore`: cleaned up the bottom part (our own rules). Took out the doubled `bin/`, `obj/` and `.vscode` lines and the `AGENTS.mds` typo, and added `desktop.ini`, `Thumbs.db`, `.DS_Store`, `.idea/`, `*.iml` and the OneDrive conflict copy name. The AI agent lines (`.claude/`, Jules, `.remember/`, `AGENTS.md`) moved out of `.gitignore` into my own `.git/info/exclude`, which only lives on my PC.
+- `.env.example` now lists everything the API can read from `.env`: `MSSQL_SA_PASSWORD` and `SQL_PORT` like before, plus `DataSource`, `Database__Server`, `Database__Name` and `Auth__Enabled` as commented out overrides. Placeholders only. The signing key and demo password still live in User Secrets, not `.env`.
+- AI agent files are off GitHub: `AGENTS.md` (it had chat logs pasted into it, not real instructions), the four Postman Copilot files in `.github/instructions`, and the Entire CLI hooks (`.github/hooks/entire.json`, `.opencode/plugin/entire.ts`). They're ignored on my PC through `.git/info/exclude` now.
+- `PostmanInstructionFilesTests.cs` went with them. It only checked those Copilot instruction files, not anything the app or API does. The Postman collection tests (`PostmanFilesTests.cs`) stay.
+
+### Docs
+
+- `GritTrack.Api/README.md` step 2 mentions the optional overrides in `.env.example`.
+- `docs/testing.md` dropped the row for the deleted instruction file tests.
+
+## 2026-12-02 (grade picker warning)
+
+### Fixed
+
+- Build warning `MAUIG2045` on `AddCoursePage.xaml` line 145. The grade pill buttons live in a template where the binding context is just the grade text, so the button found its command by climbing to the `ContentPage` and grabbing `BindingContext.SelectGradeCommand`. The build can't see what type that `BindingContext` is, so it couldn't check the command and fell back to slower runtime guessing. The binding now points `AncestorType` straight at `AddCoursePageModel` and binds `SelectGradeCommand`, same as `CourseListPage` and `MidStateHubPage` already do. Taps still pick the grade, the build just knows what it's talking to now.
+- `LocalAssignmentStoreTests.cs` had a pile of `var`s (including `afterRestart` in `GetAsync_PutsTheCourseIdBackOnEachAssignment`). They all have real types now. Checked the test names while I was in there, no duplicates.
+
+## 2026-12-02 (finals day Postman cleanup)
+
+### Fixed
+
+- There were two copies of the Postman collection and both environments: the real ones in `GritTrack.Api/postman/` and old leftovers in the repo root. The root collection was stale. Its schema line got mangled into a markdown link and it was missing the auth-off login fix, so importing that one into Postman made the auth-off Runner go red on the login request (400 instead of the 404 it expects). Deleted the three root copies. Import from `GritTrack.Api/postman/` only, that's the one Newman, the tests and the docs already use.
+
+## 2026-11-27 (Final Project)
 
 ### Fixed (Final Project, Codex review on PR #101)
 
@@ -21,8 +60,48 @@
 
 - `OfflineCourseRepository.SendAsync` now has a `default` case on its `switch (change.Kind)` that throws an `InvalidOperationException`. Sonar flagged it. Before, a new `PendingChangeKind` with no matching case would just get skipped and the queued change would quietly disappear on sync. Now it fails loud.
 
+## 2026-11-27 (fresh clone pass)
+
+### Fixed
+
+- A fresh clone wouldn't start. `appsettings.json` shipped with `Auth:Enabled` on, and with it on the API refuses to boot until the signing key and demo password are in User Secrets. It ships off now, so clone, `docker compose up`, `dotnet run` just works. Turn login on with `Auth__Enabled=true` after setting the secrets. Tests already force it on for themselves, so nothing there changed.
+- `Taskfile.yml` had a real demo password and signing key typed into it (`api:secrets`, `postman:on`, `postman:off`). Rubric says no secrets in Git, so those tasks now take your own values on the command line (`task api:secrets SIGNING_KEY=... DEMO_PASSWORD=...`). `postman:off` doesn't need a password at all. The old values are still in old commits, so don't reuse them anywhere.
+- Root README listed task names that don't exist (`task db:up`, `task api:run`...). They match the Taskfile now.
+- `api:secrets` and `postman:on` run silent now, so the password and key I type don't get echoed in the terminal log.
+- Four leftover `var`s (`BearerTokenHandler`, both controller deconstructions, `DotEnvLoader`) got real types.
+
+### Added
+
+- `task apirun-auth`: runs the API with login on.
+
+### Docs
+
+- Root README, API README, `run-it-end-to-end.md`, `week6-semester-api-part1.md` and `project4-secure-api.md` say login ships off and how to turn it on. Startup log line on a fresh clone is `Auth: OFF`.
+
+## 2026-11-27
+
+### Fixed
+
+- CI was red on every run. The only workflow that ever ran was GitHub's stock ".NET Core Desktop" template (PR #93): it still had the `your-solution-name` placeholders, ran a bare `dotnet test` on a Windows box, then tried to sign and package a WPF app with a certificate we don't have. Nothing in it fit a MAUI app, so it could never pass.
+
+### Added
+
+- `.github/workflows/ci.yml`: runs `GritTrack.Api.Tests` and `GritTrack.App.Tests` on Ubuntu for every pull request and for pushes to `main` and `dev`. It skips the MAUI app build on purpose (needs the MAUI workload), the real SQL Server tests skip themselves without LocalDB, and test results get uploaded as an artifact.
+- `docs/testing.md`: a "CI" section that says what runs on GitHub and what doesn't.
+
 ## 2026-11-25
 
+### Fixed
+
+- Newman / Postman run with the **Auth OFF** environment was 40/41. "Login - correct password" got a 400 instead of a 404 because `demoPassword` ships blank, and the API checks for a password in the body before it says the login route is off. That request now has a pre-request script that fills in a stand-in password, only for itself and only when auth is off and the password is blank. Auth OFF is 41/41 out of the box now, Auth ON is still 42/42 with your real password.
+
+- `GritTrack.App.Tests` was 4 red out of 121. The `BearerTokenHandler` read tests still said reads never get the token, but the handler was changed on 2026-11-15 to send it on every request once you're signed in. Swapped them for tests that match: reads get the token when signed in, and still go out with no header when signed out. 121/121 now.
+
+### Added
+
+- Two tests in `PostmanFilesTests.cs` that lock the stand-in in place and make sure it never gets saved into the environment.
+
+## 2026-11-25
 
 ### Fixed (Final Project)
 
@@ -32,6 +111,16 @@
 
 - `GritTrack.App.Tests/AndroidManifestTests.cs`: 10 tests that read the real manifest and check every permission the final project features need.
 
+## 2026-11-18
+
+### Fixed
+
+- `JsonCourseRepository.ReadAllAsync` now catches `FileNotFoundException` and `DirectoryNotFoundException` (empty list) and `JsonException` (busted file gets moved to `Data/courses.corrupt.json`, then starts fresh). Before, a corrupt `courses.json` would 500 every request.
+
+### Added
+
+- `docs/singleton-vs-scoped.md`: why the JSON repo is a singleton and the SQL repo is scoped.
+- Comment in `Program.cs` spelling out the scoped rationale for `SqlCourseRepository`.
 ## 2026-11-17
 
 ### Added (Final Project)

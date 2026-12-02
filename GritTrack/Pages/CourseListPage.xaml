@@ -201,7 +201,9 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <Border Stroke="{Binding Status, Converter={StaticResource StatusToColorConverter}}"
+                <!-- GPA card. signed out = not a student, so no GPA to show -->
+                <Border IsVisible="{Binding IsSignedIn}"
+                        Stroke="{Binding Status, Converter={StaticResource StatusToColorConverter}}"
                         StrokeThickness="2"
                         StrokeShape="RoundRectangle 12,24,12,24"
                         Padding="16"
@@ -308,6 +310,7 @@
                 <!-- ===== what-if GPA simulator: pick a score for each upcoming
                  assignment and see the GPA you'd end up with ===== -->
                 <Button Text="What-if GPA simulator"
+                        IsVisible="{Binding IsSignedIn}"
                         Command="{Binding ToggleSimulatorCommand}"
                         SemanticProperties.Hint="Opens or closes the what-if GPA simulator"
                         BackgroundColor="Transparent"
@@ -408,7 +411,10 @@
                                                        TextColor="#a3cbee"/>
                                             </VerticalStackLayout>
 
+                                            <!-- the letter grade hides when signed out. it climbs up
+                                             to the page's ViewModel for IsSignedIn, same trick as the tap command -->
                                             <Label Grid.Column="1"
+                                                   IsVisible="{Binding Source={RelativeSource AncestorType={x:Type pagemodels:CourseListPageModel}}, Path=IsSignedIn}"
                                                    Text="{Binding CurrentGrade}"
                                                    FontFamily="KalamBold"
                                                    FontSize="22"
