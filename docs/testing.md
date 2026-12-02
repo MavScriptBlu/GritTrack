@@ -23,7 +23,6 @@ Tests for the API and for the files around it.
 | `Sql/MigrationTests.cs` | The `InitialCreate` migration and the model, with no database at all. Fails if you change `Course` and forget to add a migration. |
 | `Sql/SqlServerIntegrationTests.cs` | The real `SqlCourseRepository` and the real migrations against a real SQL Server. |
 | `Postman/PostmanFilesTests.cs` | The collection and both environments: valid JSON, no undefined `{{variables}}`, request names that match the status the script checks, no secrets, and the Auth OFF login stand-in password. |
-| `Postman/PostmanInstructionFilesTests.cs` | The four files in `.github/instructions`: front matter, sections, and example scripts that follow their own rules. |
 
 ### The real SQL Server tests
 

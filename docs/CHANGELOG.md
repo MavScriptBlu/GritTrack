@@ -18,10 +18,13 @@ No app or API code changed in this one. It's all junk files, the ignore list and
 
 - `.gitignore`: cleaned up the bottom part (our own rules). Took out the doubled `bin/`, `obj/` and `.vscode` lines and the `AGENTS.mds` typo, and added `desktop.ini`, `Thumbs.db`, `.DS_Store`, `.idea/`, `*.iml` and the OneDrive conflict copy name. The AI agent lines (`.claude/`, Jules, `.remember/`, `AGENTS.md`) moved out of `.gitignore` into my own `.git/info/exclude`, which only lives on my PC.
 - `.env.example` now lists everything the API can read from `.env`: `MSSQL_SA_PASSWORD` and `SQL_PORT` like before, plus `DataSource`, `Database__Server`, `Database__Name` and `Auth__Enabled` as commented out overrides. Placeholders only. The signing key and demo password still live in User Secrets, not `.env`.
+- AI agent files are off GitHub: `AGENTS.md` (it had chat logs pasted into it, not real instructions), the four Postman Copilot files in `.github/instructions`, and the Entire CLI hooks (`.github/hooks/entire.json`, `.opencode/plugin/entire.ts`). They're ignored on my PC through `.git/info/exclude` now.
+- `PostmanInstructionFilesTests.cs` went with them. It only checked those Copilot instruction files, not anything the app or API does. The Postman collection tests (`PostmanFilesTests.cs`) stay.
 
 ### Docs
 
 - `GritTrack.Api/README.md` step 2 mentions the optional overrides in `.env.example`.
+- `docs/testing.md` dropped the row for the deleted instruction file tests.
 
 ## 2026-12-02 (grade picker warning)
 
