@@ -44,6 +44,9 @@ namespace GritTrack.PageModels
 
         public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+        /// <summary>True when someone is logged in. the grade row hides when nobody is, same as the course list.</summary>
+        public bool IsSignedIn => _authService.IsSignedIn;
+
         public RelayCommand GoBackCommand { get; }
         public RelayCommand EditCommand { get; }
 
@@ -56,6 +59,7 @@ namespace GritTrack.PageModels
             _navigation = navigation;
             _courseRepository = courseRepository;
             _authService = authService;
+            _authService.SignInChanged += (_, _) => OnPropertyChanged(nameof(IsSignedIn));
 
             GoBackCommand = new RelayCommand(() => _ = _navigation.GoToAsync(Routes.Back));
             EditCommand = new RelayCommand(() => _ = _navigation.GoToAsync(
