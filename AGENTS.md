@@ -4,11 +4,11 @@ How AI coding tools should work in this repo. Short on purpose.
 
 ## What this is
 
-GritTrack: a .NET 10 MAUI app (Android emulator is the main target) plus an ASP.NET Core API with JWT login. Courses save to a JSON file or SQL Server in Docker. Assignments, photos and the offline waiting list live on the phone.
+GritTrack: a MAUI app on `net10.0` (Android emulator is the main target) plus an ASP.NET Core API with JWT login. Courses save to a JSON file or SQL Server in Docker. Assignments, photos and the offline waiting list live on the phone.
 
 ## Layout
 
-- `GritTrack/` the MAUI app. MVVM: `Pages/` only bind, `PageModels/` own the commands, `Services/` do the work and come in through DI in `MauiProgram.cs`.
+- `GritTrack/` the MAUI app. MVVM: `Pages/` only bind, `PageModels/` own the commands, `Services/` do the work and come in through dependency injection in `MauiProgram.cs`.
 - `GritTrack.Api/` the API. Postman collection and environments are in `GritTrack.Api/postman/` (the only copy).
 - `GritTrack.App.Tests/` app tests. They compile the app's real source files with `<Compile Include>` links, so no emulator needed.
 - `GritTrack.Api.Tests/` API tests. SQL Server ones skip themselves without LocalDB.
