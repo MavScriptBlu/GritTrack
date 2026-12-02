@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02 (finals day Postman cleanup)
+
+### Fixed
+
+- There were two copies of the Postman collection and both environments: the real ones in `GritTrack.Api/postman/` and old leftovers in the repo root. The root collection was stale. Its schema line got mangled into a markdown link and it was missing the auth-off login fix, so importing that one into Postman made the auth-off Runner go red on the login request (400 instead of the 404 it expects). Deleted the three root copies. Import from `GritTrack.Api/postman/` only, that's the one Newman, the tests and the docs already use.
+
 ## 2026-11-27 (fresh clone pass)
 
 ### Fixed
