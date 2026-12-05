@@ -6,6 +6,9 @@ namespace GritTrack.Api.Tests;
 // if they drift apart the app silently can't find the API, so check they all agree
 public class PortSettingsTests
 {
+    // every regex here gets a time limit, so a weird file can never hang the test run
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
+
     // Windows hands ports from 49152 up to random stuff and sometimes reserves them,
     // which is what broke 49227 (socket error 10013). stay below that
     private const int FirstDynamicPort = 49152;
@@ -22,7 +25,7 @@ public class PortSettingsTests
     private static int ReadFirstPort(string relativePath, string pattern)
     {
         string text = File.ReadAllText(Path.Combine(FindRepositoryRoot(), relativePath));
-        Match match = Regex.Match(text, pattern);
+        Match match = Regex.Match(text, pattern, RegexOptions.None, RegexTimeout);
         Assert.True(match.Success, $"No port found in {relativePath}");
         return int.Parse(match.Groups[1].Value);
     }

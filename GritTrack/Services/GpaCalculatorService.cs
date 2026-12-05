@@ -90,7 +90,8 @@ namespace GritTrack.Services
                 }
             }
 
-            if (gradedCount == 0 || pointsPossible == 0)
+            // points only ever add up from positive numbers, so "nothing" means 0 or less
+            if (gradedCount == 0 || pointsPossible <= 0)
                 return null;
 
             return (pointsEarned / pointsPossible) * 100.0;
@@ -125,7 +126,7 @@ namespace GritTrack.Services
                 totalCredits += startingCredits;
             }
 
-            return totalCredits == 0 ? 0.0 : totalPoints / totalCredits;
+            return totalCredits <= 0 ? 0.0 : totalPoints / totalCredits;
         }
 
         // /* ---------- PTK status ---------- */

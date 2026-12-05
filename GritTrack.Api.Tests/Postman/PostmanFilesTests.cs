@@ -8,6 +8,9 @@ namespace GritTrack.Api.Tests.Postman;
 // broken JSON, variables nobody defined, a request name that promises a status the script never checks
 public class PostmanFilesTests
 {
+    // every regex here gets a time limit, so a weird file can never hang the test run
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
+
     private const string CollectionPath = "GritTrack.Api/postman/GritTrack.postman_collection.json";
     private const string AuthOnPath = "GritTrack.Api/postman/GritTrack-AuthOn.postman_environment.json";
     private const string AuthOffPath = "GritTrack.Api/postman/GritTrack-AuthOff.postman_environment.json";
@@ -81,7 +84,7 @@ public class PostmanFilesTests
 
     // every status code number (401, 404...) inside the text
     private static HashSet<int> StatusCodesIn(string text) =>
-        Regex.Matches(text, @"\b([1-5]\d\d)\b").Select(match => int.Parse(match.Groups[1].Value)).ToHashSet();
+        Regex.Matches(text, @"\b([1-5]\d\d)\b", RegexOptions.None, RegexTimeout).Select(match => int.Parse(match.Groups[1].Value)).ToHashSet();
 
     // ---- the files are real, readable JSON ----
 
@@ -152,7 +155,7 @@ public class PostmanFilesTests
     public void EveryRequest_HasATestScriptWithAtLeastOneNamedTest()
     {
         List<string> withoutTests = ReadRequests()
-            .Where(request => !Regex.IsMatch(request.TestScript, @"pm\.test\(\s*[^,\s]"))
+            .Where(request => !Regex.IsMatch(request.TestScript, @"pm\.test\(\s*[^,\s]", RegexOptions.None, RegexTimeout))
             .Select(request => request.FullName)
             .ToList();
 
@@ -173,7 +176,7 @@ public class PostmanFilesTests
             }
 
             // swap {{variables}} for plain text first, so the body can be checked as JSON
-            string raw = Regex.Replace(body.GetProperty("raw").GetString()!, @"\{\{[^}]+\}\}", "placeholder");
+            string raw = Regex.Replace(body.GetProperty("raw").GetString()!, @"\{\{[^}]+\}\}", "placeholder", RegexOptions.None, RegexTimeout);
             try
             {
                 JsonDocument.Parse(raw).Dispose();
@@ -205,7 +208,7 @@ public class PostmanFilesTests
                 continue;
 
             // only look at what goes inside have.status( ... ), so other numbers in a script don't count
-            HashSet<int> codesInScript = Regex.Matches(request.TestScript, @"have\.status\(([^)]*)\)")
+            HashSet<int> codesInScript = Regex.Matches(request.TestScript, @"have\.status\(([^)]*)\)", RegexOptions.None, RegexTimeout)
                 .SelectMany(match => StatusCodesIn(match.Groups[1].Value))
                 .ToHashSet();
 
@@ -234,7 +237,7 @@ public class PostmanFilesTests
         // a request like "Create course A (201)" must give the same answer in both modes
         List<string> problems = ReadRequests()
             .Where(request => !request.Name.Contains("auth is off", StringComparison.OrdinalIgnoreCase))
-            .Where(request => Regex.IsMatch(request.TestScript, @"have\.status\([^)]*authOn"))
+            .Where(request => Regex.IsMatch(request.TestScript, @"have\.status\([^)]*authOn", RegexOptions.None, RegexTimeout))
             .Select(request => request.FullName)
             .ToList();
 
@@ -266,7 +269,7 @@ public class PostmanFilesTests
         defined.UnionWith(inBothEnvironments);
 
         string collectionText = RepositoryFiles.ReadAllText(CollectionPath);
-        List<string> used = Regex.Matches(collectionText, @"\{\{([^}]+)\}\}")
+        List<string> used = Regex.Matches(collectionText, @"\{\{([^}]+)\}\}", RegexOptions.None, RegexTimeout)
             .Select(match => match.Groups[1].Value.Trim())
             .Where(name => !name.StartsWith('$'))   // {{$guid}} style dynamic variables are built in
             .Distinct()
@@ -286,10 +289,10 @@ public class PostmanFilesTests
         using JsonDocument document = Load(CollectionPath);
         allScripts += "\n" + document.RootElement.GetRawText();
 
-        HashSet<string> setByScripts = Regex.Matches(allScripts, @"pm\.(?:environment|variables|collectionVariables)\.set\(\\?['""]([A-Za-z0-9_]+)")
+        HashSet<string> setByScripts = Regex.Matches(allScripts, @"pm\.(?:environment|variables|collectionVariables)\.set\(\\?['""]([A-Za-z0-9_]+)", RegexOptions.None, RegexTimeout)
             .Select(match => match.Groups[1].Value)
             .ToHashSet();
-        List<string> read = Regex.Matches(allScripts, @"pm\.(?:environment|variables|collectionVariables)\.(?:get|unset)\(\\?['""]([A-Za-z0-9_]+)")
+        List<string> read = Regex.Matches(allScripts, @"pm\.(?:environment|variables|collectionVariables)\.(?:get|unset)\(\\?['""]([A-Za-z0-9_]+)", RegexOptions.None, RegexTimeout)
             .Select(match => match.Groups[1].Value)
             .Distinct()
             .ToList();

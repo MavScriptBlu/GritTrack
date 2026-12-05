@@ -21,6 +21,7 @@ No new features and nothing you can see in the app changed. This one is all abou
 - `CourseListPageModel`: `_sync` and `_navigation` are `_syncService` and `_navigationService`, and the file is split into sections (sign in, course list and search, simulator, GPA card, sync card, starting GPA, and so on).
 - Event handlers in `ValidatedField` and `BluOSBottomSheet` call their event argument `eventArguments` instead of `e`.
 - Test logins use `"password"` instead of `"pw"`.
+- Codacy on PR #116: every regex in `PortSettingsTests` and `PostmanFilesTests` has a 1 second time limit now, and the GPA math checks for `<= 0` instead of an exact `== 0` on decimal numbers. Same answers, the scanner just likes it better.
 - Long dashes are out of the code comments, the XAML comments and one error message.
 - `README.md`, `AGENTS.md`, `docs/testing.md` and `docs/course-search-and-gpa-simulator.md` point at the new service and the layout doc.
 
