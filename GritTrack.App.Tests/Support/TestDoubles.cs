@@ -20,7 +20,7 @@ public sealed class FakeSecureStorage : ISecureStorage
         if (ThrowOnRead)
             throw new InvalidOperationException("secure storage is locked");
 
-        return Task.FromResult(Values.TryGetValue(key, out var value) ? value : null);
+        return Task.FromResult(Values.TryGetValue(key, out string? value) ? value : null);
     }
 
     public Task SetAsync(string key, string value)
@@ -70,7 +70,7 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
 
     public static HttpResponseMessage JsonResponse(HttpStatusCode statusCode, string? json = null)
     {
-        var response = new HttpResponseMessage(statusCode);
+        HttpResponseMessage response = new HttpResponseMessage(statusCode);
         if (json is not null)
             response.Content = new StringContent(json, Encoding.UTF8, "application/json");
         return response;
@@ -79,7 +79,7 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         // read the body now, before anything disposes the request
-        var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+        string body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
         Requests.Add(new RecordedRequest(request.Method, request.RequestUri, request.Headers.Authorization?.ToString(), body));
 
         return _responder(request);

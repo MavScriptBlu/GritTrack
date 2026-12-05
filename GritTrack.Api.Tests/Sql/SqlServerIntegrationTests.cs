@@ -36,10 +36,10 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task Migrate_CreatesTheCoursesTable_AndRecordsInitialCreate()
     {
-        await using var context = _database.CreateContext();
+        await using GritTrackDbContext context = _database.CreateContext();
 
-        var appliedMigrations = (await context.Database.GetAppliedMigrationsAsync()).ToList();
-        var pendingMigrations = (await context.Database.GetPendingMigrationsAsync()).ToList();
+        List<string> appliedMigrations = (await context.Database.GetAppliedMigrationsAsync()).ToList();
+        List<string> pendingMigrations = (await context.Database.GetPendingMigrationsAsync()).ToList();
 
         Assert.Contains(appliedMigrations, name => name.EndsWith("_InitialCreate"));
         Assert.Empty(pendingMigrations);
@@ -50,12 +50,12 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     public async Task Migrate_CanRunAgain_WithoutHarmOrDuplicates()
     {
         // startup runs the migration every single time the API boots, so a second run has to be a no-op
-        await using var context = _database.CreateContext();
+        await using GritTrackDbContext context = _database.CreateContext();
 
         await context.Database.MigrateAsync();
         await context.Database.MigrateAsync();
 
-        var appliedMigrations = await context.Database.GetAppliedMigrationsAsync();
+        IEnumerable<string> appliedMigrations = await context.Database.GetAppliedMigrationsAsync();
         Assert.Equal(appliedMigrations.Count(), appliedMigrations.Distinct().Count());
     }
 
@@ -63,12 +63,12 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     public async Task StartupRunner_AppliesMigrationsToABrandNewDatabase()
     {
         // the same call Program.cs makes on startup, aimed at an empty database
-        var scratchDatabaseName = "GritTrackTests_" + Guid.NewGuid().ToString("N");
-        var options = new DbContextOptionsBuilder<GritTrackDbContext>()
+        string scratchDatabaseName = "GritTrackTests_" + Guid.NewGuid().ToString("N");
+        DbContextOptions<GritTrackDbContext> options = new DbContextOptionsBuilder<GritTrackDbContext>()
             .UseSqlServer(LocalDb.ConnectionStringFor(scratchDatabaseName))
             .Options;
 
-        await using var context = new GritTrackDbContext(options);
+        await using GritTrackDbContext context = new GritTrackDbContext(options);
         try
         {
             await DatabaseMigrationRunner.RunWithRetryAsync(
@@ -87,25 +87,25 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task CourseCodeIndex_StopsTwoCoursesWithTheSameCode()
     {
-        var courseCode = NewCourseCode();
-        await using (var first = _database.CreateContext())
+        string courseCode = NewCourseCode();
+        await using (GritTrackDbContext first = _database.CreateContext())
         {
             first.Courses.Add(NewCourse(courseCode));
             await first.SaveChangesAsync();
         }
 
-        await using var second = _database.CreateContext();
+        await using GritTrackDbContext second = _database.CreateContext();
         second.Courses.Add(NewCourse(courseCode));
 
         // SQL Server itself says no, not just the service layer
-        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync());
+        DbUpdateException exception = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync());
         Assert.IsType<SqlException>(exception.InnerException);
     }
 
     [LocalDbFact]
     public async Task ColumnLimits_AreEnforcedByTheDatabase()
     {
-        await using var context = _database.CreateContext();
+        await using GritTrackDbContext context = _database.CreateContext();
         context.Courses.Add(NewCourse("TOO-LONG-CODE-1234"));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
@@ -116,10 +116,10 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task AddAsync_GivesTheCourseAnIdFromSqlServer()
     {
-        await using var context = _database.CreateContext();
-        var repository = new SqlCourseRepository(context);
+        await using GritTrackDbContext context = _database.CreateContext();
+        SqlCourseRepository repository = new SqlCourseRepository(context);
 
-        var saved = await repository.AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
+        Course saved = await repository.AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
 
         Assert.True(saved.Id > 0);
     }
@@ -127,11 +127,11 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task AddAsync_IdsKeepGoingUp()
     {
-        await using var context = _database.CreateContext();
-        var repository = new SqlCourseRepository(context);
+        await using GritTrackDbContext context = _database.CreateContext();
+        SqlCourseRepository repository = new SqlCourseRepository(context);
 
-        var first = await repository.AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
-        var second = await repository.AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
+        Course first = await repository.AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
+        Course second = await repository.AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
 
         Assert.True(second.Id > first.Id);
     }
@@ -139,16 +139,16 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task GetByIdAsync_FindsASavedCourse_AndAllItsFields()
     {
-        var courseCode = NewCourseCode();
+        string courseCode = NewCourseCode();
         int savedId;
-        await using (var writeContext = _database.CreateContext())
+        await using (GritTrackDbContext writeContext = _database.CreateContext())
         {
-            var saved = await new SqlCourseRepository(writeContext).AddAsync(NewCourse(courseCode, "Databases"), CancellationToken.None);
+            Course saved = await new SqlCourseRepository(writeContext).AddAsync(NewCourse(courseCode, "Databases"), CancellationToken.None);
             savedId = saved.Id;
         }
 
-        await using var readContext = _database.CreateContext();
-        var found = await new SqlCourseRepository(readContext).GetByIdAsync(savedId, CancellationToken.None);
+        await using GritTrackDbContext readContext = _database.CreateContext();
+        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(savedId, CancellationToken.None);
 
         Assert.NotNull(found);
         Assert.Equal("Databases", found.Name);
@@ -162,9 +162,9 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task GetByIdAsync_ReturnsNull_ForAnIdThatDoesNotExist()
     {
-        await using var context = _database.CreateContext();
+        await using GritTrackDbContext context = _database.CreateContext();
 
-        var found = await new SqlCourseRepository(context).GetByIdAsync(int.MaxValue, CancellationToken.None);
+        Course? found = await new SqlCourseRepository(context).GetByIdAsync(int.MaxValue, CancellationToken.None);
 
         Assert.Null(found);
     }
@@ -172,12 +172,12 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task GetByCourseCodeAsync_IgnoresCapitalLetters_BecauseOfTheColumnCollation()
     {
-        var courseCode = NewCourseCode();
-        await using (var writeContext = _database.CreateContext())
+        string courseCode = NewCourseCode();
+        await using (GritTrackDbContext writeContext = _database.CreateContext())
             await new SqlCourseRepository(writeContext).AddAsync(NewCourse(courseCode), CancellationToken.None);
 
-        await using var readContext = _database.CreateContext();
-        var found = await new SqlCourseRepository(readContext).GetByCourseCodeAsync(courseCode.ToLowerInvariant(), CancellationToken.None);
+        await using GritTrackDbContext readContext = _database.CreateContext();
+        Course? found = await new SqlCourseRepository(readContext).GetByCourseCodeAsync(courseCode.ToLowerInvariant(), CancellationToken.None);
 
         Assert.NotNull(found);
         Assert.Equal(courseCode, found.CourseCode);
@@ -186,12 +186,12 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task GetByCourseCodeAsync_TrimsSpacesAroundTheCode()
     {
-        var courseCode = NewCourseCode();
-        await using (var writeContext = _database.CreateContext())
+        string courseCode = NewCourseCode();
+        await using (GritTrackDbContext writeContext = _database.CreateContext())
             await new SqlCourseRepository(writeContext).AddAsync(NewCourse(courseCode), CancellationToken.None);
 
-        await using var readContext = _database.CreateContext();
-        var found = await new SqlCourseRepository(readContext).GetByCourseCodeAsync($"  {courseCode}  ", CancellationToken.None);
+        await using GritTrackDbContext readContext = _database.CreateContext();
+        Course? found = await new SqlCourseRepository(readContext).GetByCourseCodeAsync($"  {courseCode}  ", CancellationToken.None);
 
         Assert.NotNull(found);
     }
@@ -199,9 +199,9 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task GetByCourseCodeAsync_ReturnsNull_WhenNobodyHasThatCode()
     {
-        await using var context = _database.CreateContext();
+        await using GritTrackDbContext context = _database.CreateContext();
 
-        var found = await new SqlCourseRepository(context).GetByCourseCodeAsync("NOPE-NOPE", CancellationToken.None);
+        Course? found = await new SqlCourseRepository(context).GetByCourseCodeAsync("NOPE-NOPE", CancellationToken.None);
 
         Assert.Null(found);
     }
@@ -209,19 +209,19 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task GetAllAsync_ReturnsCoursesInIdOrder_AndDoesNotTrackThem()
     {
-        var firstCode = NewCourseCode();
-        var secondCode = NewCourseCode();
-        await using (var writeContext = _database.CreateContext())
+        string firstCode = NewCourseCode();
+        string secondCode = NewCourseCode();
+        await using (GritTrackDbContext writeContext = _database.CreateContext())
         {
-            var repository = new SqlCourseRepository(writeContext);
+            SqlCourseRepository repository = new SqlCourseRepository(writeContext);
             await repository.AddAsync(NewCourse(firstCode), CancellationToken.None);
             await repository.AddAsync(NewCourse(secondCode), CancellationToken.None);
         }
 
-        await using var readContext = _database.CreateContext();
-        var courses = await new SqlCourseRepository(readContext).GetAllAsync(CancellationToken.None);
+        await using GritTrackDbContext readContext = _database.CreateContext();
+        List<Course> courses = await new SqlCourseRepository(readContext).GetAllAsync(CancellationToken.None);
 
-        var ourCourses = courses.Where(course => course.CourseCode == firstCode || course.CourseCode == secondCode).ToList();
+        List<Course> ourCourses = courses.Where(course => course.CourseCode == firstCode || course.CourseCode == secondCode).ToList();
         Assert.Equal(new[] { firstCode, secondCode }, ourCourses.Select(course => course.CourseCode));
         Assert.Equal(courses.Select(course => course.Id).OrderBy(id => id), courses.Select(course => course.Id));
         Assert.Empty(readContext.ChangeTracker.Entries());
@@ -230,25 +230,25 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     [LocalDbFact]
     public async Task UpdateAsync_SavesChangesMadeToAnotherCopyOfTheCourse()
     {
-        var courseCode = NewCourseCode();
+        string courseCode = NewCourseCode();
         int savedId;
-        await using (var writeContext = _database.CreateContext())
+        await using (GritTrackDbContext writeContext = _database.CreateContext())
         {
-            var saved = await new SqlCourseRepository(writeContext).AddAsync(NewCourse(courseCode), CancellationToken.None);
+            Course saved = await new SqlCourseRepository(writeContext).AddAsync(NewCourse(courseCode), CancellationToken.None);
             savedId = saved.Id;
         }
 
         // a detached copy, like the one the service builds from a request
-        var edited = NewCourse(courseCode, "Renamed Course");
+        Course edited = NewCourse(courseCode, "Renamed Course");
         edited.Id = savedId;
         edited.CurrentGrade = "A";
         edited.GradePoints = 4.0;
 
-        await using (var updateContext = _database.CreateContext())
+        await using (GritTrackDbContext updateContext = _database.CreateContext())
             Assert.True(await new SqlCourseRepository(updateContext).UpdateAsync(edited, CancellationToken.None));
 
-        await using var readContext = _database.CreateContext();
-        var found = await new SqlCourseRepository(readContext).GetByIdAsync(savedId, CancellationToken.None);
+        await using GritTrackDbContext readContext = _database.CreateContext();
+        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(savedId, CancellationToken.None);
         Assert.Equal("Renamed Course", found!.Name);
         Assert.Equal("A", found.CurrentGrade);
         Assert.Equal(4.0, found.GradePoints);
@@ -258,23 +258,23 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     public async Task UpdateAsync_SavesChangesMadeToTheTrackedCourse()
     {
         // the service loads a course, edits it in place, then calls UpdateAsync with that same object
-        await using var context = _database.CreateContext();
-        var repository = new SqlCourseRepository(context);
-        var course = await repository.AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
+        await using GritTrackDbContext context = _database.CreateContext();
+        SqlCourseRepository repository = new SqlCourseRepository(context);
+        Course course = await repository.AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
 
         course.Name = "Edited In Place";
         Assert.True(await repository.UpdateAsync(course, CancellationToken.None));
 
-        await using var readContext = _database.CreateContext();
-        var found = await new SqlCourseRepository(readContext).GetByIdAsync(course.Id, CancellationToken.None);
+        await using GritTrackDbContext readContext = _database.CreateContext();
+        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(course.Id, CancellationToken.None);
         Assert.Equal("Edited In Place", found!.Name);
     }
 
     [LocalDbFact]
     public async Task UpdateAsync_ReturnsFalse_ForAnIdThatDoesNotExist()
     {
-        await using var context = _database.CreateContext();
-        var ghost = NewCourse(NewCourseCode());
+        await using GritTrackDbContext context = _database.CreateContext();
+        Course ghost = NewCourse(NewCourseCode());
         ghost.Id = int.MaxValue;
 
         Assert.False(await new SqlCourseRepository(context).UpdateAsync(ghost, CancellationToken.None));
@@ -284,23 +284,23 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     public async Task DeleteAsync_RemovesTheCourse()
     {
         int savedId;
-        await using (var writeContext = _database.CreateContext())
+        await using (GritTrackDbContext writeContext = _database.CreateContext())
         {
-            var saved = await new SqlCourseRepository(writeContext).AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
+            Course saved = await new SqlCourseRepository(writeContext).AddAsync(NewCourse(NewCourseCode()), CancellationToken.None);
             savedId = saved.Id;
         }
 
-        await using (var deleteContext = _database.CreateContext())
+        await using (GritTrackDbContext deleteContext = _database.CreateContext())
             Assert.True(await new SqlCourseRepository(deleteContext).DeleteAsync(savedId, CancellationToken.None));
 
-        await using var readContext = _database.CreateContext();
+        await using GritTrackDbContext readContext = _database.CreateContext();
         Assert.Null(await new SqlCourseRepository(readContext).GetByIdAsync(savedId, CancellationToken.None));
     }
 
     [LocalDbFact]
     public async Task DeleteAsync_ReturnsFalse_ForAnIdThatDoesNotExist()
     {
-        await using var context = _database.CreateContext();
+        await using GritTrackDbContext context = _database.CreateContext();
 
         Assert.False(await new SqlCourseRepository(context).DeleteAsync(int.MaxValue, CancellationToken.None));
     }

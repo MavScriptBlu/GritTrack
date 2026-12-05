@@ -7,7 +7,7 @@ internal static class RepositoryFiles
 
     private static string FindRoot()
     {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        DirectoryInfo? folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "GritTrack.slnx")))
             folder = folder.Parent;
 

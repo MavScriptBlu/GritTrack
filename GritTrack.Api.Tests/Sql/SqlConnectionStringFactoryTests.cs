@@ -16,9 +16,9 @@ public class SqlConnectionStringFactoryTests
     [Fact]
     public void Build_UsesDefaultServerAndDatabase_WhenOnlyThePasswordIsSet()
     {
-        var configuration = BuildConfiguration(new() { [SqlConnectionStringFactory.PasswordKey] = FakePassword });
+        IConfiguration configuration = BuildConfiguration(new() { [SqlConnectionStringFactory.PasswordKey] = FakePassword });
 
-        var builder = new SqlConnectionStringBuilder(SqlConnectionStringFactory.Build(configuration));
+        SqlConnectionStringBuilder builder = new SqlConnectionStringBuilder(SqlConnectionStringFactory.Build(configuration));
 
         Assert.Equal("127.0.0.1,1433", builder.DataSource);
         Assert.Equal("GritTrack", builder.InitialCatalog);
@@ -29,14 +29,14 @@ public class SqlConnectionStringFactoryTests
     [Fact]
     public void Build_UsesServerAndDatabaseFromSettings()
     {
-        var configuration = BuildConfiguration(new()
+        IConfiguration configuration = BuildConfiguration(new()
         {
             [SqlConnectionStringFactory.PasswordKey] = FakePassword,
             ["Database:Server"] = "sql.example.test,14330",
             ["Database:Name"] = "GritTrackScratch"
         });
 
-        var builder = new SqlConnectionStringBuilder(SqlConnectionStringFactory.Build(configuration));
+        SqlConnectionStringBuilder builder = new SqlConnectionStringBuilder(SqlConnectionStringFactory.Build(configuration));
 
         Assert.Equal("sql.example.test,14330", builder.DataSource);
         Assert.Equal("GritTrackScratch", builder.InitialCatalog);
@@ -45,9 +45,9 @@ public class SqlConnectionStringFactoryTests
     [Fact]
     public void Build_EncryptsTheConnection_AndTrustsTheSelfSignedDevCertificate()
     {
-        var configuration = BuildConfiguration(new() { [SqlConnectionStringFactory.PasswordKey] = FakePassword });
+        IConfiguration configuration = BuildConfiguration(new() { [SqlConnectionStringFactory.PasswordKey] = FakePassword });
 
-        var builder = new SqlConnectionStringBuilder(SqlConnectionStringFactory.Build(configuration));
+        SqlConnectionStringBuilder builder = new SqlConnectionStringBuilder(SqlConnectionStringFactory.Build(configuration));
 
         Assert.True(builder.Encrypt == SqlConnectionEncryptOption.Mandatory);
         Assert.True(builder.TrustServerCertificate);
@@ -59,9 +59,9 @@ public class SqlConnectionStringFactoryTests
     [InlineData("   ")]
     public void Build_Throws_WhenThePasswordIsMissingOrBlank(string? password)
     {
-        var configuration = BuildConfiguration(new() { [SqlConnectionStringFactory.PasswordKey] = password });
+        IConfiguration configuration = BuildConfiguration(new() { [SqlConnectionStringFactory.PasswordKey] = password });
 
-        var exception = Assert.Throws<InvalidOperationException>(() => SqlConnectionStringFactory.Build(configuration));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => SqlConnectionStringFactory.Build(configuration));
 
         // tells me which setting to fix and where
         Assert.Contains(SqlConnectionStringFactory.PasswordKey, exception.Message);
@@ -72,9 +72,9 @@ public class SqlConnectionStringFactoryTests
     public void Build_NeverPutsThePasswordInTheErrorMessage()
     {
         // the error path has no password to leak, but pin it down so a future edit can't add one
-        var configuration = BuildConfiguration(new() { ["Database:Server"] = "sql.example.test" });
+        IConfiguration configuration = BuildConfiguration(new() { ["Database:Server"] = "sql.example.test" });
 
-        var exception = Assert.Throws<InvalidOperationException>(() => SqlConnectionStringFactory.Build(configuration));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => SqlConnectionStringFactory.Build(configuration));
 
         Assert.DoesNotContain(FakePassword, exception.Message);
     }

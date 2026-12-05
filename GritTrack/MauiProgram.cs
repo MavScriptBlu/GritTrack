@@ -36,11 +36,13 @@ namespace GritTrack
             // no state of its own, just math - fine to share one instance
             builder.Services.AddTransient<GpaCalculatorService>();
 
+            // the what-if simulator's math, pulled out of the course list page model
+            builder.Services.AddTransient<GpaSimulatorService>();
+
             // courses now come from the GritTrack API. the app never talks to
             // SQL Server itself: it only calls the API over HTTP.
             // BearerTokenHandler adds the login token to every request.
-            // (InMemoryCourseRepository is still in Services/ for tests, but
-            // it isn't registered here anymore)
+
             // keeps imported assignments in a file on the phone until the API can store them
             builder.Services.AddSingleton<LocalAssignmentStore>();
 

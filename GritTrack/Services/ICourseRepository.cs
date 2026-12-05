@@ -2,9 +2,11 @@ using GritTrack.Models;
 
 namespace GritTrack.Services
 {
-    // reads and writes course data — doesn't care where that data actually
-    // lives. today it's in-memory (see InMemoryCourseRepository); swapping
-    // in real storage later just means a new class using this interface
+    /// <summary>
+    /// Reads and writes course data without caring where it lives. Today that's the
+    /// API (ApiCourseRepository) with offline mode wrapped around it (OfflineCourseRepository).
+    /// Swapping in different storage later just means a new class using this interface.
+    /// </summary>
     public interface ICourseRepository
     {
         Task<List<Course>> GetCoursesAsync();

@@ -29,8 +29,8 @@ internal class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             // swap the JSON-file repo for the in-memory one
-            var realRepositories = services.Where(descriptor => descriptor.ServiceType == typeof(ICourseRepository)).ToList();
-            foreach (var descriptor in realRepositories)
+            List<ServiceDescriptor> realRepositories = services.Where(descriptor => descriptor.ServiceType == typeof(ICourseRepository)).ToList();
+            foreach (ServiceDescriptor? descriptor in realRepositories)
                 services.Remove(descriptor);
 
             services.AddSingleton<ICourseRepository, InMemoryCourseRepository>();

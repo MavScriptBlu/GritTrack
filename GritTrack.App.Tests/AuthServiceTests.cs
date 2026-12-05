@@ -20,8 +20,8 @@ public class AuthServiceTests : PhoneStaticsTestBase
 
     private AuthService CreateSignedInAuthService()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
-        authService.SignInAsync("demo", "pw").GetAwaiter().GetResult();
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
+        authService.SignInAsync("demo", "password").GetAwaiter().GetResult();
         return authService;
     }
 
@@ -30,9 +30,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_MarksMeSignedIn_AndRemembersTheName()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
 
-        await authService.SignInAsync("  demo  ", "pw");
+        await authService.SignInAsync("  demo  ", "password");
 
         Assert.True(authService.IsSignedIn);
         Assert.Equal("demo", authService.UserName);
@@ -42,11 +42,11 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_TellsTheScreensExactlyOnce()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
-        var raisedCount = 0;
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
+        int raisedCount = 0;
         authService.SignInChanged += (_, _) => raisedCount++;
 
-        await authService.SignInAsync("demo", "pw");
+        await authService.SignInAsync("demo", "password");
 
         Assert.Equal(1, raisedCount);
     }
@@ -54,16 +54,16 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_PostsTheNameAndPasswordAsJson_ToTheLoginRoute_UsingTheLoginClient()
     {
-        var handler = StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson);
-        var factory = new StubHttpClientFactory(handler);
-        var authService = new AuthService(factory, _navigation);
+        StubHttpMessageHandler handler = StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson);
+        StubHttpClientFactory factory = new StubHttpClientFactory(handler);
+        AuthService authService = new AuthService(factory, _navigation);
 
         await authService.SignInAsync("demo", "my-password");
 
-        var sent = Assert.Single(handler.Requests);
+        RecordedRequest sent = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Post, sent.Method);
         Assert.Equal("/api/auth/login", sent.Path);
-        using var body = JsonDocument.Parse(sent.Body);
+        using JsonDocument body = JsonDocument.Parse(sent.Body);
         Assert.Equal("demo", body.RootElement.GetProperty("userName").GetString());
         Assert.Equal("my-password", body.RootElement.GetProperty("password").GetString());
         // the login client has no bearer handler, because login is how you get the token in the first place
@@ -74,7 +74,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_SavesTheTokenInSecureStorage_ButNeverThePassword()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
 
         await authService.SignInAsync("demo", "my-super-secret-password");
 
@@ -87,11 +87,11 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_WrongPassword_SaysSoInPlainWords()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.Unauthorized));
-        var raisedCount = 0;
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.Unauthorized));
+        int raisedCount = 0;
         authService.SignInChanged += (_, _) => raisedCount++;
 
-        var exception = await Assert.ThrowsAsync<ApiValidationException>(() => authService.SignInAsync("demo", "wrong"));
+        ApiValidationException exception = await Assert.ThrowsAsync<ApiValidationException>(() => authService.SignInAsync("demo", "wrong"));
 
         // a 401 from the LOGIN route means bad credentials, not "please log in", so it must not be an AuthenticationRequiredException
         Assert.Equal("User name or password is wrong.", exception.Message);
@@ -103,9 +103,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_AuthTurnedOffOnTheServer_404_IsAFriendlyRequestError()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.NotFound));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.NotFound));
 
-        var exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => authService.SignInAsync("demo", "pw"));
+        ApiRequestException exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => authService.SignInAsync("demo", "password"));
 
         Assert.False(authService.IsSignedIn);
         Assert.NotEmpty(exception.Message);
@@ -114,9 +114,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_ServerError_IsAFriendlyRequestError()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.InternalServerError));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.InternalServerError));
 
-        var exception = await Assert.ThrowsAsync<ApiRequestException>(() => authService.SignInAsync("demo", "pw"));
+        ApiRequestException exception = await Assert.ThrowsAsync<ApiRequestException>(() => authService.SignInAsync("demo", "password"));
 
         Assert.Contains("error 500", exception.Message);
         Assert.False(authService.IsSignedIn);
@@ -125,9 +125,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_ServerNotRunning_IsAFriendlyRequestError()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Throwing(new HttpRequestException("refused")));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Throwing(new HttpRequestException("refused")));
 
-        var exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => authService.SignInAsync("demo", "pw"));
+        ApiRequestException exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => authService.SignInAsync("demo", "password"));
 
         Assert.Contains("Couldn't reach the GritTrack server", exception.Message);
     }
@@ -139,9 +139,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [InlineData("""{"expiresAtUtc":"2999-01-01T00:00:00Z"}""")]
     public async Task SignInAsync_AnAnswerWithNoToken_IsNotALogin(string json)
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, json));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, json));
 
-        var exception = await Assert.ThrowsAsync<ApiRequestException>(() => authService.SignInAsync("demo", "pw"));
+        ApiRequestException exception = await Assert.ThrowsAsync<ApiRequestException>(() => authService.SignInAsync("demo", "password"));
 
         Assert.Contains("not with a login", exception.Message);
         Assert.False(authService.IsSignedIn);
@@ -152,9 +152,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     public async Task SignInAsync_StillWorksForThisRun_WhenSecureStorageCantSave()
     {
         SecureStorageFake.ThrowOnWrite = true;
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, GoodLoginJson));
 
-        await authService.SignInAsync("demo", "pw");
+        await authService.SignInAsync("demo", "password");
 
         Assert.True(authService.IsSignedIn);
         Assert.Equal("good.login.token", await authService.GetTokenAsync());
@@ -163,9 +163,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignInAsync_ATokenThatAlreadyExpired_CountsAsSignedOut()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, ExpiredLoginJson));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK, ExpiredLoginJson));
 
-        await authService.SignInAsync("demo", "pw");
+        await authService.SignInAsync("demo", "password");
 
         Assert.False(authService.IsSignedIn);
         Assert.Null(await authService.GetTokenAsync());
@@ -175,10 +175,10 @@ public class AuthServiceTests : PhoneStaticsTestBase
     public async Task SignInAsync_ServerTimesInOtherZones_AreConvertedToUtc()
     {
         // 2999-01-01 10:00 at +05:00 is 05:00 UTC, still far in the future either way
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK,
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK,
             """{"token":"zone.token","expiresAtUtc":"2999-01-01T10:00:00+05:00"}"""));
 
-        await authService.SignInAsync("demo", "pw");
+        await authService.SignInAsync("demo", "password");
 
         Assert.True(authService.IsSignedIn);
         Assert.Equal("2999-01-01T05:00:00.0000000Z", SecureStorageFake.Values["grittrack_token_expires"]);
@@ -189,8 +189,8 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignOutAsync_ForgetsEverything_AndTellsTheScreens()
     {
-        var authService = CreateSignedInAuthService();
-        var raisedCount = 0;
+        AuthService authService = CreateSignedInAuthService();
+        int raisedCount = 0;
         authService.SignInChanged += (_, _) => raisedCount++;
 
         await authService.SignOutAsync();
@@ -205,8 +205,8 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignOutAsync_WhenNobodyIsSignedIn_DoesNotFakeAnEvent()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
-        var raisedCount = 0;
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        int raisedCount = 0;
         authService.SignInChanged += (_, _) => raisedCount++;
 
         await authService.SignOutAsync();
@@ -217,7 +217,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task SignOutAsync_StillSignsOut_WhenSecureStorageCantDelete()
     {
-        var authService = CreateSignedInAuthService();
+        AuthService authService = CreateSignedInAuthService();
         SecureStorageFake.ThrowOnRemove = true;
 
         await authService.SignOutAsync();
@@ -233,8 +233,8 @@ public class AuthServiceTests : PhoneStaticsTestBase
         SecureStorageFake.Values["grittrack_token"] = "saved.token";
         SecureStorageFake.Values["grittrack_token_expires"] = DateTime.UtcNow.AddHours(1).ToString("O");
         SecureStorageFake.Values["grittrack_user"] = "demo";
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
-        var raisedCount = 0;
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        int raisedCount = 0;
         authService.SignInChanged += (_, _) => raisedCount++;
 
         await authService.RestoreAsync();
@@ -251,7 +251,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
         SecureStorageFake.Values["grittrack_token"] = "stale.token";
         SecureStorageFake.Values["grittrack_token_expires"] = DateTime.UtcNow.AddHours(-1).ToString("O");
         SecureStorageFake.Values["grittrack_user"] = "demo";
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
 
         await authService.RestoreAsync();
 
@@ -263,7 +263,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RestoreAsync_NothingSaved_JustMeansSignedOut()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
 
         await authService.RestoreAsync();
 
@@ -275,7 +275,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
     {
         SecureStorageFake.Values["grittrack_token"] = "saved.token";
         SecureStorageFake.Values["grittrack_token_expires"] = "not a date";
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
 
         await authService.RestoreAsync();
 
@@ -286,7 +286,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
     public async Task RestoreAsync_ATokenWithNoDate_JustMeansSignedOut()
     {
         SecureStorageFake.Values["grittrack_token"] = "saved.token";
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
 
         await authService.RestoreAsync();
 
@@ -297,9 +297,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     public async Task RestoreAsync_LockedSecureStorage_StartsSignedOutInsteadOfCrashing()
     {
         SecureStorageFake.ThrowOnRead = true;
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
 
-        var exception = await Record.ExceptionAsync(() => authService.RestoreAsync());
+        Exception exception = await Record.ExceptionAsync(() => authService.RestoreAsync());
 
         Assert.Null(exception);
         Assert.False(authService.IsSignedIn);
@@ -310,11 +310,11 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RequestLoginAsync_OpensTheLoginPage_AndReturnsWhatItReports()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
         // pretend the person typed their password and signed in
         _navigation.WhenNavigated = _ => authService.CompleteLogin(true);
 
-        var signedIn = await authService.RequestLoginAsync();
+        bool signedIn = await authService.RequestLoginAsync();
 
         Assert.True(signedIn);
         Assert.Equal(new[] { Routes.Login }, _navigation.Routes);
@@ -323,7 +323,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RequestLoginAsync_ReturnsFalse_WhenThePageIsBackedOutOf()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
         _navigation.WhenNavigated = _ => authService.CompleteLogin(false);
 
         Assert.False(await authService.RequestLoginAsync());
@@ -332,15 +332,15 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RequestLoginAsync_ASecondRequest_CancelsTheOneStillWaiting()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
 
         // the first login page never reports back
-        var first = authService.RequestLoginAsync();
+        Task<bool> first = authService.RequestLoginAsync();
         Assert.False(first.IsCompleted);
 
         // the second one replaces it. the first must not hang forever
         _navigation.WhenNavigated = _ => authService.CompleteLogin(true);
-        var second = await authService.RequestLoginAsync();
+        bool second = await authService.RequestLoginAsync();
 
         Assert.False(await first);
         Assert.True(second);
@@ -349,9 +349,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public void CompleteLogin_WithNobodyWaiting_DoesNothing()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
 
-        var exception = Record.Exception(() => authService.CompleteLogin(true));
+        Exception exception = Record.Exception(() => authService.CompleteLogin(true));
 
         Assert.Null(exception);
     }
@@ -361,9 +361,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RunWriteAsync_PassesTheResultStraightThrough_WhenNothingGoesWrong()
     {
-        var authService = CreateSignedInAuthService();
+        AuthService authService = CreateSignedInAuthService();
 
-        var result = await authService.RunWriteAsync(() => Task.FromResult("saved"));
+        string result = await authService.RunWriteAsync(() => Task.FromResult("saved"));
 
         Assert.Equal("saved", result);
         Assert.Empty(_navigation.Routes);
@@ -373,11 +373,11 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RunWriteAsync_On401_ForgetsTheOldToken_OpensLogin_ThenRunsTheSameWriteAgain()
     {
-        var authService = CreateSignedInAuthService();
+        AuthService authService = CreateSignedInAuthService();
         _navigation.WhenNavigated = _ => authService.CompleteLogin(true);
-        var attemptCount = 0;
+        int attemptCount = 0;
 
-        var result = await authService.RunWriteAsync(() =>
+        string result = await authService.RunWriteAsync(() =>
         {
             attemptCount++;
             if (attemptCount == 1)
@@ -395,9 +395,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RunWriteAsync_WhenLoginIsCancelled_ThrowsLoginCancelled_AndDoesNotRunTheWriteAgain()
     {
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
         _navigation.WhenNavigated = _ => authService.CompleteLogin(false);
-        var attemptCount = 0;
+        int attemptCount = 0;
 
         await Assert.ThrowsAsync<LoginCancelledException>(() => authService.RunWriteAsync<string>(() =>
         {
@@ -412,9 +412,9 @@ public class AuthServiceTests : PhoneStaticsTestBase
     public async Task RunWriteAsync_IfTheServerStillSays401AfterLogin_TheErrorReachesTheCaller()
     {
         // one retry only. never an endless login loop
-        var authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        AuthService authService = CreateAuthService(StubHttpMessageHandler.Always(HttpStatusCode.OK));
         _navigation.WhenNavigated = _ => authService.CompleteLogin(true);
-        var attemptCount = 0;
+        int attemptCount = 0;
 
         await Assert.ThrowsAsync<AuthenticationRequiredException>(() => authService.RunWriteAsync<string>(() =>
         {
@@ -429,7 +429,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RunWriteAsync_OtherErrors_PassThroughWithoutOpeningLogin()
     {
-        var authService = CreateSignedInAuthService();
+        AuthService authService = CreateSignedInAuthService();
 
         await Assert.ThrowsAsync<ApiRequestException>(() =>
             authService.RunWriteAsync<string>(() => throw new ApiRequestException("server is down")));
@@ -441,11 +441,11 @@ public class AuthServiceTests : PhoneStaticsTestBase
     [Fact]
     public async Task RunWriteAsync_TellsTheScreensWhenTheOldTokenIsThrownAway()
     {
-        var authService = CreateSignedInAuthService();
+        AuthService authService = CreateSignedInAuthService();
         _navigation.WhenNavigated = _ => authService.CompleteLogin(true);
-        var raisedCount = 0;
+        int raisedCount = 0;
         authService.SignInChanged += (_, _) => raisedCount++;
-        var attemptCount = 0;
+        int attemptCount = 0;
 
         await authService.RunWriteAsync(() =>
         {

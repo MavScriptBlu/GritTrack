@@ -31,7 +31,7 @@ public static class LocalDb
 
         try
         {
-            using var connection = new SqlConnection(ConnectionStringFor("master"));
+            using SqlConnection connection = new SqlConnection(ConnectionStringFor("master"));
             connection.Open();
             return true;
         }
@@ -62,14 +62,14 @@ public sealed class LocalDbFixture : IDisposable
         if (!LocalDb.IsAvailable)
             return;
 
-        using var context = CreateContext();
+        using GritTrackDbContext context = CreateContext();
         context.Database.Migrate();
     }
 
     // a fresh context each time, like one request in the real API
     public GritTrackDbContext CreateContext()
     {
-        var options = new DbContextOptionsBuilder<GritTrackDbContext>()
+        DbContextOptions<GritTrackDbContext> options = new DbContextOptionsBuilder<GritTrackDbContext>()
             .UseSqlServer(LocalDb.ConnectionStringFor(DatabaseName))
             .Options;
 
@@ -81,7 +81,7 @@ public sealed class LocalDbFixture : IDisposable
         if (!LocalDb.IsAvailable)
             return;
 
-        using var context = CreateContext();
+        using GritTrackDbContext context = CreateContext();
         context.Database.EnsureDeleted();
     }
 }

@@ -9,28 +9,34 @@ using GritTrack.Services.Reminders;
 
 namespace GritTrack.PageModels
 {
+    /// <summary>
+    /// The home screen's brain: the course list, search, the GPA card, the starting GPA box,
+    /// the what-if simulator, delete confirm, and the offline "waiting to sync" card.
+    /// The page itself only binds to what's in here.
+    /// </summary>
     public class CourseListPageModel : BaseViewModel, IQueryAttributable
     {
+        // /* ---------- services this page leans on ---------- */
+
         private readonly IAuthService _authService;
-
         private readonly GpaCalculatorService _gpaCalculator;
-
+        private readonly GpaSimulatorService _gpaSimulator;
         private readonly ICourseRepository _courseRepository;
         private readonly IGpaProfileRepository _gpaProfileRepository;
         private readonly IThemeService _themeService;
-        private readonly INavigationService _navigation;
-        private readonly ISyncService _sync;
+        private readonly INavigationService _navigationService;
+        private readonly ISyncService _syncService;
         private readonly IPhotoService _photoService;
         private readonly IReminderService _reminderService;
 
-        private const double PtkInitiationGpa = 3.5;
-        private const double PtkGoodStandingGpa = 3.0;
+        // /* ---------- setup ---------- */
 
-        public CourseListPageModel(GpaCalculatorService gpaCalculator, ICourseRepository courseRepository, IGpaProfileRepository gpaProfileRepository, IThemeService themeService, INavigationService navigation, CourseListPageModelServices services)
+        /// <summary>Dependency injection hands over every service, then this wires up the commands and starts the first load.</summary>
+        public CourseListPageModel(GpaCalculatorService gpaCalculator, GpaSimulatorService gpaSimulator, ICourseRepository courseRepository, IGpaProfileRepository gpaProfileRepository, IThemeService themeService, INavigationService navigationService, CourseListPageModelServices services)
         {
             // unpack the bag of side services into the same fields the rest of the file already uses
             _authService = services.AuthService;
-            _sync = services.SyncService;
+            _syncService = services.SyncService;
             _photoService = services.PhotoService;
             _reminderService = services.ReminderService;
 
@@ -39,12 +45,13 @@ namespace GritTrack.PageModels
 
             // the waiting list can change from other pages (a save on the add page),
             // so listen for it instead of guessing when to refresh the card
-            _sync.Changed += (_, _) => MainThread.BeginInvokeOnMainThread(RaiseSyncProperties);
+            _syncService.Changed += (_, _) => MainThread.BeginInvokeOnMainThread(RaiseSyncProperties);
             _gpaCalculator = gpaCalculator;
+            _gpaSimulator = gpaSimulator;
             _courseRepository = courseRepository;
             _gpaProfileRepository = gpaProfileRepository;
             _themeService = themeService;
-            _navigation = navigation;
+            _navigationService = navigationService;
 
             Courses = new ObservableCollection<Course>();
             FilteredCourses = new ObservableCollection<Course>();
@@ -54,7 +61,7 @@ namespace GritTrack.PageModels
             LoadCoursesCommand = new RelayCommand(() => _ = LoadCoursesAsync(forceReload: false));
             RefreshCommand = new RelayCommand(() => _ = LoadCoursesAsync(forceReload: true));
             CourseSelectedCommand = new RelayCommand<Course>(OnCourseSelected);
-            AddCourseCommand = new RelayCommand(() => _ = _navigation.GoToAsync(Routes.AddCourse));
+            AddCourseCommand = new RelayCommand(() => _ = _navigationService.GoToAsync(Routes.AddCourse));
 
             DeleteCourseCommand = new RelayCommand<Course>(course =>
             {
@@ -86,6 +93,9 @@ namespace GritTrack.PageModels
             _ = LoadCoursesAsync(forceReload: false);
         }
 
+        // /* ---------- sign in ---------- */
+
+        /// <summary>What the sign in button says right now.</summary>
         public string AuthButtonText => _authService.IsSignedIn ? "Sign out" : "Sign in";
 
         /// <summary>
@@ -106,6 +116,7 @@ namespace GritTrack.PageModels
                 IsSimulatorOpen = false;
         }
 
+        /// <summary>One button does both: signed in = sign out, signed out = open the login page.</summary>
         private async Task ToggleSignInAsync()
         {
             if (_authService.IsSignedIn)
@@ -114,6 +125,8 @@ namespace GritTrack.PageModels
                 await _authService.RequestLoginAsync();
         }
 
+        // /* ---------- the course list and search ---------- */
+
         private ObservableCollection<Course> _courses = new();
         public ObservableCollection<Course> Courses
         {
@@ -121,7 +134,10 @@ namespace GritTrack.PageModels
             set => SetProperty(ref _courses, value);
         }
 
+        /// <summary>The courses that match the search box. This is what the list on screen shows.</summary>
         public ObservableCollection<Course> FilteredCourses { get; }
+
+        /// <summary>One slider per upcoming assignment in the what-if simulator.</summary>
         public ObservableCollection<SimulatedAssignmentItem> SimulatedAssignments { get; }
 
         // one line per course the simulator touches: "CS-160: B to A- (91%)"
@@ -142,6 +158,8 @@ namespace GritTrack.PageModels
         }
 
         public bool HasSearchQuery => !string.IsNullOrWhiteSpace(SearchQuery);
+
+        // /* ---------- what-if simulator state ---------- */
 
         private bool _isSimulatorOpen;
         public bool IsSimulatorOpen
@@ -172,6 +190,7 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>The line under the scenario buttons, so you know what mix you're looking at.</summary>
         public string ScenarioText => ScenarioPercent.HasValue
             ? $"Scenario: {ScenarioPercent.Value:0}% on every upcoming assignment"
             : "Scenario: your own scores";
@@ -194,6 +213,7 @@ namespace GritTrack.PageModels
             set => SetProperty(ref _projectedStatus, value);
         }
 
+        /// <summary>How far the what-if GPA moved from the real one, like "+0.12".</summary>
         public string GpaDeltaText
         {
             get
@@ -204,6 +224,8 @@ namespace GritTrack.PageModels
                 return "\u00B10.00";
             }
         }
+
+        // /* ---------- the GPA card ---------- */
 
         private double _currentGpa;
         public double CurrentGpa
@@ -223,6 +245,8 @@ namespace GritTrack.PageModels
             set => SetProperty(ref _status, value);
         }
 
+        // /* ---------- loading ---------- */
+
         private bool _isBusy;
         public bool IsBusy
         {
@@ -238,22 +262,23 @@ namespace GritTrack.PageModels
 
         // ---- offline mode: the "waiting to sync" card ----
 
-        public bool ShowSyncCard => _sync.IsOffline || _sync.PendingCount > 0 || HasSyncMessage;
+        /// <summary>The card shows when we're offline, something is waiting, or the last sync has news.</summary>
+        public bool ShowSyncCard => _syncService.IsOffline || _syncService.PendingCount > 0 || HasSyncMessage;
 
-        public string SyncTitle => _sync.PendingCount switch
+        public string SyncTitle => _syncService.PendingCount switch
         {
-            0 => _sync.IsOffline ? "You're offline" : "Sync",
+            0 => _syncService.IsOffline ? "You're offline" : "Sync",
             1 => "1 change waiting to sync",
-            _ => $"{_sync.PendingCount} changes waiting to sync"
+            _ => $"{_syncService.PendingCount} changes waiting to sync"
         };
 
-        public string SyncDetail => _sync.IsOffline
+        public string SyncDetail => _syncService.IsOffline
             ? "Can't reach the server, so this is the copy saved on this device. Anything you change is kept here and sent later."
             : "Saved on this device. Tap Sync Now to send it to the server.";
 
-        public bool CanSync => _sync.PendingCount > 0;
+        public bool CanSync => _syncService.PendingCount > 0;
 
-        public bool HasSyncProblems => _sync.Problems.Count > 0;
+        public bool HasSyncProblems => _syncService.Problems.Count > 0;
 
         private bool _isSyncing;
         public bool IsSyncing
@@ -280,6 +305,7 @@ namespace GritTrack.PageModels
         public RelayCommand SyncCommand { get; }
         public RelayCommand DiscardProblemsCommand { get; }
 
+        /// <summary>Tells the page every sync card property may have changed, since they all read from the same waiting list.</summary>
         private void RaiseSyncProperties()
         {
             OnPropertyChanged(nameof(ShowSyncCard));
@@ -289,6 +315,7 @@ namespace GritTrack.PageModels
             OnPropertyChanged(nameof(HasSyncProblems));
         }
 
+        /// <summary>Sends the waiting list to the server, then reloads so real IDs replace the temporary ones.</summary>
         private async Task SyncAsync()
         {
             if (IsSyncing)
@@ -301,7 +328,7 @@ namespace GritTrack.PageModels
             {
                 // sending changes is a write, so it needs a login like any other save.
                 // signed out? the login page opens and the sync carries on after
-                var result = await _authService.RunWriteAsync(() => _sync.SyncAsync());
+                SyncResult result = await _authService.RunWriteAsync(() => _syncService.SyncAsync());
                 SyncMessage = DescribeSync(result);
 
                 // pull the list again so real IDs and server values replace the temporary ones
@@ -318,25 +345,30 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>Turns what the sync did into a plain sentence for the card.</summary>
         private string DescribeSync(SyncResult result)
         {
             if (result.StillOffline)
                 return $"Still can't reach the server. {Count(result.StillWaitingCount + result.ProblemCount, "change")} safe on this device. Try again in a bit.";
 
             if (result.ProblemCount > 0)
-                return $"{Count(result.SentCount, "change")} sent. The server turned down {result.ProblemCount}:{Environment.NewLine}{string.Join(Environment.NewLine, _sync.Problems)}";
+                return $"{Count(result.SentCount, "change")} sent. The server turned down {result.ProblemCount}:{Environment.NewLine}{string.Join(Environment.NewLine, _syncService.Problems)}";
 
             return $"All caught up. {Count(result.SentCount, "change")} sent.";
         }
 
+        /// <summary>"1 change" or "3 changes", so the card never says "1 changes".</summary>
         private static string Count(int number, string word) => number == 1 ? $"1 {word}" : $"{number} {word}s";
 
+        /// <summary>Throws away the changes the server turned down, so they stop sitting on the card.</summary>
         private async Task DiscardProblemsAsync()
         {
-            var removed = await _sync.DiscardProblemsAsync();
+            int removed = await _syncService.DiscardProblemsAsync();
             SyncMessage = $"Threw away {Count(removed, "change")} the server wouldn't take.";
             await LoadCoursesAsync(forceReload: true);
         }
+
+        // /* ---------- starting GPA (past semesters, transfer credits) ---------- */
 
         private double _startingGpa;
         private double _startingCredits;
@@ -385,6 +417,8 @@ namespace GritTrack.PageModels
             set => SetProperty(ref _startingCreditsError, value);
         }
 
+        // /* ---------- delete confirm and errors ---------- */
+
         private bool _isConfirmingDelete;
         public bool IsConfirmingDelete
         {
@@ -412,6 +446,8 @@ namespace GritTrack.PageModels
 
         public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+        // /* ---------- commands the page binds to ---------- */
+
         public RelayCommand LoadCoursesCommand { get; }
         public RelayCommand RefreshCommand { get; }
         public RelayCommand AuthCommand { get; }
@@ -426,6 +462,12 @@ namespace GritTrack.PageModels
         public RelayCommand ToggleSimulatorCommand { get; }
         public RelayCommand<string> ApplyPresetScenarioCommand { get; }
 
+        // /* ---------- coming back from other pages ---------- */
+
+        /// <summary>
+        /// Shell hands this whatever the last page passed back (a saved or deleted course),
+        /// so the list updates without a full reload.
+        /// </summary>
         public void ApplyQueryAttributes(IDictionary<string, object> query)
         {
             if (query.TryGetValue(QueryKeys.SavedCourse, out object? saved) && saved is Course savedCourse)
@@ -441,6 +483,9 @@ namespace GritTrack.PageModels
             }
         }
 
+        // /* ---------- loading and changing courses ---------- */
+
+        /// <summary>Loads courses and the starting GPA. Skips the trip if it already loaded, unless forceReload says go anyway.</summary>
         private async Task LoadCoursesAsync(bool forceReload)
         {
             if (_hasLoaded && !forceReload)
@@ -485,6 +530,7 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>Drops a saved course into the list, replacing the old copy if it was already there.</summary>
         private void ShowSavedCourse(Course course)
         {
             // ObservableCollection changes must happen on the main thread
@@ -504,6 +550,7 @@ namespace GritTrack.PageModels
             });
         }
 
+        /// <summary>Takes a deleted course off the list and lets you know it's gone.</summary>
         private async Task ShowDeletedCourseAsync(Course course)
         {
             // ObservableCollection changes must happen on the main thread for CollectionView to update
@@ -516,9 +563,10 @@ namespace GritTrack.PageModels
                 RecalculateGpa();
             });
 
-            await _navigation.ShowAlertAsync("Removed", $"{course.CourseCode} was removed.");
+            await _navigationService.ShowAlertAsync("Removed", $"{course.CourseCode} was removed.");
         }
 
+        /// <summary>Deletes a course (asks for a login first if needed), then cleans up its reminders and photos.</summary>
         public async Task RemoveCourseAsync(Course? course)
         {
             if (course is null)
@@ -543,7 +591,7 @@ namespace GritTrack.PageModels
             }
 
             // the course is gone, so its reminders and photos go with it
-            foreach (var assignment in course.Assignments)
+            foreach (Assignment assignment in course.Assignments)
             {
                 _reminderService.Cancel(assignment);
                 _photoService.Delete(assignment.PhotoFileName);
@@ -553,6 +601,7 @@ namespace GritTrack.PageModels
             await ShowDeletedCourseAsync(course);
         }
 
+        /// <summary>Checks both starting GPA boxes and saves them. Both empty = clear it out.</summary>
         private async Task SaveStartingGpaAsync()
         {
             string? gpaText = StartingGpaInput?.Trim();
@@ -593,6 +642,7 @@ namespace GritTrack.PageModels
             IsEditingStartingGpa = false;
         }
 
+        /// <summary>Where a course sits in the list by its ID, or -1 if it isn't there.</summary>
         private int IndexOf(int courseId)
         {
             for (int courseIndex = 0; courseIndex < Courses.Count; courseIndex++)
@@ -604,6 +654,7 @@ namespace GritTrack.PageModels
             return -1;
         }
 
+        /// <summary>Rebuilds the on screen list from the search box. Matches name, course code or instructor.</summary>
         private void ApplyFilter()
         {
             FilteredCourses.Clear();
@@ -621,6 +672,8 @@ namespace GritTrack.PageModels
                 }
             }
         }
+
+        // /* ---------- what-if simulator ---------- */
 
         // open = grab the freshest assignments first, then build the sliders.
         // the Mid-State Hub saves imported assignments to a local file, and this
@@ -658,8 +711,7 @@ namespace GritTrack.PageModels
 
             foreach (Course course in Courses)
             {
-                IEnumerable<Assignment> ungradedAssignments = course.Assignments
-                    .Where(assignment => (!assignment.IsCompleted || !assignment.PointsEarned.HasValue) && assignment.PointsPossible > 0);
+                IEnumerable<Assignment> ungradedAssignments = course.Assignments.Where(GpaSimulatorService.IsStillUpcoming);
 
                 foreach (Assignment assignment in ungradedAssignments)
                 {
@@ -670,14 +722,14 @@ namespace GritTrack.PageModels
                         CourseCode = course.CourseCode,
                         Title = assignment.Title,
                         PointsPossible = assignment.PointsPossible,
-                        ExpectedPoints = Math.Round(assignment.PointsPossible * 0.9),
+                        ExpectedPoints = GpaSimulatorService.PointsForPercent(assignment.PointsPossible, GpaSimulatorService.DefaultScenarioPercent),
                         OnScoreChanged = OnSimulatedScoreChanged
                     });
                 }
             }
 
             HasSimulatedAssignments = SimulatedAssignments.Count > 0;
-            ScenarioPercent = 90;
+            ScenarioPercent = GpaSimulatorService.DefaultScenarioPercent;
             RecalculateSimulatedGpa();
         }
 
@@ -692,7 +744,7 @@ namespace GritTrack.PageModels
             try
             {
                 foreach (SimulatedAssignmentItem simulatedAssignment in SimulatedAssignments)
-                    simulatedAssignment.ExpectedPoints = Math.Round(simulatedAssignment.PointsPossible * (percent / 100.0));
+                    simulatedAssignment.ExpectedPoints = GpaSimulatorService.PointsForPercent(simulatedAssignment.PointsPossible, percent);
             }
             finally
             {
@@ -713,74 +765,42 @@ namespace GritTrack.PageModels
             RecalculateSimulatedGpa();
         }
 
+        /// <summary>Hands the slider scores to the simulator service and shows what it came back with.</summary>
         private void RecalculateSimulatedGpa()
         {
-            List<Course> simulatedCourses = new List<Course>();
+            List<SimulatedScore> scores = SimulatedAssignments
+                .Select(simulatedAssignment => new SimulatedScore(simulatedAssignment.CourseId, simulatedAssignment.ExpectedPoints, simulatedAssignment.PointsPossible))
+                .ToList();
+
+            GpaSimulation simulation = _gpaSimulator.Simulate(Courses, scores);
+
+            // one line per course the sliders touched: "CS-160: B to A- (91%)"
             SimulatedCourseResults.Clear();
-
-            foreach (Course course in Courses)
+            foreach (SimulatedCourseGrade changedCourse in simulation.ChangedCourses)
             {
-                List<SimulatedAssignmentItem> courseItems = SimulatedAssignments.Where(item => item.CourseId == course.ID).ToList();
-
-                // nothing simulated here, so this course keeps its real grade.
-                // (rebuilding it from assignment points would make the GPA move
-                // before you touched a single slider)
-                if (courseItems.Count == 0)
-                {
-                    simulatedCourses.Add(course);
-                    continue;
-                }
-
-                List<Assignment> gradedAssignments = course.Assignments
-                    .Where(assignment => assignment.IsCompleted && assignment.PointsEarned.HasValue && assignment.PointsPossible > 0)
-                    .ToList();
-
-                double pointsEarned = gradedAssignments.Sum(assignment => assignment.PointsEarned!.Value);
-                double pointsPossible = gradedAssignments.Sum(assignment => assignment.PointsPossible);
-
-                foreach (SimulatedAssignmentItem simulatedAssignment in courseItems)
-                {
-                    pointsEarned += simulatedAssignment.ExpectedPoints;
-                    pointsPossible += simulatedAssignment.PointsPossible;
-                }
-
-                double percent = (pointsEarned / pointsPossible) * 100.0;
-                string letterGrade = _gpaCalculator.GetLetterGradeFromPercent(percent);
-
-                simulatedCourses.Add(new Course
-                {
-                    ID = course.ID,
-                    Name = course.Name,
-                    Credits = course.Credits,
-                    CurrentGrade = letterGrade,
-                    GradePoints = _gpaCalculator.GetGradePoints(letterGrade)
-                });
-
                 SimulatedCourseResults.Add(new SimulatedCourseResult
                 {
-                    CourseCode = string.IsNullOrWhiteSpace(course.CourseCode) ? course.Name : course.CourseCode,
-                    CurrentGrade = course.CurrentGrade,
-                    ProjectedGrade = letterGrade,
-                    ProjectedPercent = percent
+                    CourseCode = string.IsNullOrWhiteSpace(changedCourse.Course.CourseCode) ? changedCourse.Course.Name : changedCourse.Course.CourseCode,
+                    CurrentGrade = changedCourse.Course.CurrentGrade,
+                    ProjectedGrade = changedCourse.ProjectedGrade,
+                    ProjectedPercent = changedCourse.ProjectedPercent
                 });
             }
 
-            ProjectedGpa = _startingCredits > 0
-                ? _gpaCalculator.CalculateGpa(simulatedCourses, _startingGpa, _startingCredits)
-                : _gpaCalculator.CalculateGpa(simulatedCourses);
-
-            ProjectedStatus = _gpaCalculator.GetStatus(ProjectedGpa, PtkGoodStandingGpa, PtkInitiationGpa);
+            ProjectedGpa = _gpaCalculator.CalculateGpa(simulation.SimulatedCourses, _startingGpa, _startingCredits);
+            ProjectedStatus = _gpaCalculator.GetPtkStatus(ProjectedGpa);
         }
 
+        // /* ---------- GPA card math ---------- */
+
+        /// <summary>Redoes the real GPA after any change, recolors the theme, and keeps the simulator in step if it's open.</summary>
         private void RecalculateGpa()
         {
             ApplyFilter();
 
-            CurrentGpa = _startingCredits > 0
-                ? _gpaCalculator.CalculateGpa(Courses, _startingGpa, _startingCredits)
-                : _gpaCalculator.CalculateGpa(Courses);
-
-            Status = _gpaCalculator.GetStatus(CurrentGpa, PtkGoodStandingGpa, PtkInitiationGpa);
+            // a starting GPA with 0 credits behind it blends in nothing, so one call covers both cases
+            CurrentGpa = _gpaCalculator.CalculateGpa(Courses, _startingGpa, _startingCredits);
+            Status = _gpaCalculator.GetPtkStatus(CurrentGpa);
 
             _themeService.ApplyGpaStatusTheme(Status);
 
@@ -788,12 +808,13 @@ namespace GritTrack.PageModels
                 RecalculateSimulatedGpa();
         }
 
+        /// <summary>Opens the detail page for the course you tapped.</summary>
         private void OnCourseSelected(Course? course)
         {
             if (course is null)
                 return;
 
-            _ = _navigation.GoToAsync(
+            _ = _navigationService.GoToAsync(
                 Routes.CourseDetail,
                 new Dictionary<string, object> { { QueryKeys.Course, course } });
         }

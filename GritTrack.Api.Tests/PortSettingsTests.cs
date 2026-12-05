@@ -12,7 +12,7 @@ public class PortSettingsTests
 
     private static string FindRepositoryRoot()
     {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        DirectoryInfo? folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "GritTrack.slnx")))
             folder = folder.Parent;
 
@@ -21,8 +21,8 @@ public class PortSettingsTests
 
     private static int ReadFirstPort(string relativePath, string pattern)
     {
-        var text = File.ReadAllText(Path.Combine(FindRepositoryRoot(), relativePath));
-        var match = Regex.Match(text, pattern);
+        string text = File.ReadAllText(Path.Combine(FindRepositoryRoot(), relativePath));
+        Match match = Regex.Match(text, pattern);
         Assert.True(match.Success, $"No port found in {relativePath}");
         return int.Parse(match.Groups[1].Value);
     }
@@ -33,7 +33,7 @@ public class PortSettingsTests
     [Fact]
     public void AppApiPort_MatchesLaunchSettingsHttpsPort()
     {
-        var appPort = ReadFirstPort("GritTrack/Services/Api/ApiSettings.cs", @"ApiPort\s*=\s*(\d+)");
+        int appPort = ReadFirstPort("GritTrack/Services/Api/ApiSettings.cs", @"ApiPort\s*=\s*(\d+)");
 
         Assert.Equal(LaunchSettingsHttpsPort(), appPort);
     }
@@ -44,7 +44,7 @@ public class PortSettingsTests
     [InlineData("GritTrack.Api/postman/GritTrack.postman_collection.json")]
     public void PostmanBaseUrl_MatchesLaunchSettingsHttpsPort(string relativePath)
     {
-        var postmanPort = ReadFirstPort(relativePath, @"https://localhost:(\d+)");
+        int postmanPort = ReadFirstPort(relativePath, @"https://localhost:(\d+)");
 
         Assert.Equal(LaunchSettingsHttpsPort(), postmanPort);
     }
@@ -52,8 +52,8 @@ public class PortSettingsTests
     [Fact]
     public void ApiPorts_StayOutOfTheWindowsDynamicRange()
     {
-        var httpsPort = LaunchSettingsHttpsPort();
-        var httpPort = ReadFirstPort("GritTrack.Api/Properties/launchSettings.json", @"http://localhost:(\d+)");
+        int httpsPort = LaunchSettingsHttpsPort();
+        int httpPort = ReadFirstPort("GritTrack.Api/Properties/launchSettings.json", @"http://localhost:(\d+)");
 
         Assert.True(httpsPort < FirstDynamicPort, $"https port {httpsPort} is in the dynamic range");
         Assert.True(httpPort < FirstDynamicPort, $"http port {httpPort} is in the dynamic range");

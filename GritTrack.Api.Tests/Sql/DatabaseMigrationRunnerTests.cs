@@ -39,9 +39,9 @@ public class DatabaseMigrationRunnerTests
     [Fact]
     public async Task RunWithRetryAsync_RunsOnce_WhenTheFirstTrySucceeds()
     {
-        var logger = new CapturingLogger();
-        var waitCounter = new WaitCounter();
-        var attemptCount = 0;
+        CapturingLogger logger = new CapturingLogger();
+        WaitCounter waitCounter = new WaitCounter();
+        int attemptCount = 0;
 
         await DatabaseMigrationRunner.RunWithRetryAsync(() =>
         {
@@ -57,9 +57,9 @@ public class DatabaseMigrationRunnerTests
     [Fact]
     public async Task RunWithRetryAsync_KeepsTrying_UntilSqlServerIsReady()
     {
-        var logger = new CapturingLogger();
-        var waitCounter = new WaitCounter();
-        var attemptCount = 0;
+        CapturingLogger logger = new CapturingLogger();
+        WaitCounter waitCounter = new WaitCounter();
+        int attemptCount = 0;
 
         await DatabaseMigrationRunner.RunWithRetryAsync(() =>
         {
@@ -78,8 +78,8 @@ public class DatabaseMigrationRunnerTests
     [Fact]
     public async Task RunWithRetryAsync_WaitsTheDefaultDelayBetweenTries()
     {
-        var waitCounter = new WaitCounter();
-        var attemptCount = 0;
+        WaitCounter waitCounter = new WaitCounter();
+        int attemptCount = 0;
 
         await DatabaseMigrationRunner.RunWithRetryAsync(() =>
         {
@@ -96,11 +96,11 @@ public class DatabaseMigrationRunnerTests
     [Fact]
     public async Task RunWithRetryAsync_GivesUpAfterTheMaximumAttempts_AndThrowsTheRealError()
     {
-        var waitCounter = new WaitCounter();
-        var attemptCount = 0;
-        var realError = new TimeoutException("the very last failure");
+        WaitCounter waitCounter = new WaitCounter();
+        int attemptCount = 0;
+        TimeoutException realError = new TimeoutException("the very last failure");
 
-        var thrown = await Assert.ThrowsAsync<TimeoutException>(() =>
+        TimeoutException thrown = await Assert.ThrowsAsync<TimeoutException>(() =>
             DatabaseMigrationRunner.RunWithRetryAsync(() =>
             {
                 attemptCount++;
@@ -123,7 +123,7 @@ public class DatabaseMigrationRunnerTests
     [Fact]
     public async Task RunWithRetryAsync_HonorsACustomMaximumNumberOfAttempts()
     {
-        var attemptCount = 0;
+        int attemptCount = 0;
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             DatabaseMigrationRunner.RunWithRetryAsync(() =>
@@ -138,8 +138,8 @@ public class DatabaseMigrationRunnerTests
     [Fact]
     public async Task RunWithRetryAsync_WarningSaysWhichAttemptItWas()
     {
-        var logger = new CapturingLogger();
-        var attemptCount = 0;
+        CapturingLogger logger = new CapturingLogger();
+        int attemptCount = 0;
 
         await DatabaseMigrationRunner.RunWithRetryAsync(() =>
         {
@@ -149,7 +149,7 @@ public class DatabaseMigrationRunnerTests
             return Task.CompletedTask;
         }, logger, maximumAttempts: 4, wait: new WaitCounter().Wait);
 
-        var message = Assert.Single(logger.Entries).Message;
+        string message = Assert.Single(logger.Entries).Message;
         Assert.Contains("attempt 1 of 4", message);
         Assert.Contains(nameof(InvalidOperationException), message);
     }
@@ -158,8 +158,8 @@ public class DatabaseMigrationRunnerTests
     public async Task RunWithRetryAsync_LogsTheExceptionTypeButNeverItsMessage()
     {
         // a SQL error message can carry the connection string (and the password in it)
-        var logger = new CapturingLogger();
-        var attemptCount = 0;
+        CapturingLogger logger = new CapturingLogger();
+        int attemptCount = 0;
 
         await DatabaseMigrationRunner.RunWithRetryAsync(() =>
         {
@@ -169,7 +169,7 @@ public class DatabaseMigrationRunnerTests
             return Task.CompletedTask;
         }, logger, wait: new WaitCounter().Wait);
 
-        var message = Assert.Single(logger.Entries).Message;
+        string message = Assert.Single(logger.Entries).Message;
         Assert.DoesNotContain("super-secret-password", message);
         Assert.DoesNotContain("Password=", message);
     }
@@ -178,18 +178,18 @@ public class DatabaseMigrationRunnerTests
     public async Task RunWithRetryAsync_TriesARealUnreachableServerEveryTime_ThenShowsTheSqlError()
     {
         // port 1 on this machine has nothing listening, so every try fails with a real SqlException
-        var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<GritTrackDbContext>()
+        DbContextOptions<GritTrackDbContext> options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<GritTrackDbContext>()
             .UseSqlServer("Server=127.0.0.1,1;Database=NeverThere;User Id=sa;Password=not-used;Encrypt=true;TrustServerCertificate=true;Connect Timeout=1")
             .Options;
-        var logger = new CapturingLogger();
-        var waitCounter = new WaitCounter();
-        var attemptCount = 0;
+        CapturingLogger logger = new CapturingLogger();
+        WaitCounter waitCounter = new WaitCounter();
+        int attemptCount = 0;
 
         await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() =>
             DatabaseMigrationRunner.RunWithRetryAsync(async () =>
             {
                 attemptCount++;
-                await using var context = new GritTrackDbContext(options);
+                await using GritTrackDbContext context = new GritTrackDbContext(options);
                 await context.Database.MigrateAsync();
             }, logger, maximumAttempts: 3, wait: waitCounter.Wait));
 
