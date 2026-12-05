@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-02 (final project hand-in)
+
+### Added
+
+- `docs/final-project-video-script.md`: the full read-along script for the 5 to 8 minute video, clip by clip, with what to have open on screen and a setup checklist.
+- `AGENTS.md` is back, but short and clean this time: what the repo is, the layout, the real build and test commands, and my house rules for AI tools. The old one was mostly pasted chat logs.
+
+### Fixed
+
+- Photo, reminder and done changes on an assignment had no error path for the save to the phone. If writing `local-assignments.json` failed, the command blew up with no message and a new photo was left sitting in the photos folder. `CourseDetailPageModel` now runs every save through `TrySaveAssignmentAsync`, which shows "Couldn't save that on this phone. Try again." and puts things back: the old photo stays and the new copy is deleted, the reminder switch flips back (and a just-scheduled one is cancelled), done flips back. Reminders only get cancelled on the phone once the save sticks.
+- The course list had the offline sync card in it twice after a merge. One copy now.
+- Codex review on PR #113: the course page hooked into the login service's sign in event every time a course opened and never let go, so every old course page stayed in memory. `CourseDetailPageModel` now has `Activate` and `Deactivate`, and `CourseDetailPage` calls them in `OnAppearing` and `OnDisappearing`, same subscribe-only-while-visible idea as the device features lab.
+
+### Changed
+
+- Brought main's finals day fixes into the final project: GPA and grades hide when signed out, the repo cleanup, the Postman copies in the root are gone.
+- Took `var` out of the final project code and its tests (`Services/Offline`, `LocalAssignmentStore`, `ReminderPlanner`, `PhotoService`, `AndroidReminderService`, `CourseDetailPageModel`, and the offline, rules, reminder and fake repository test files). Real types everywhere now.
+- README AI Use Note says which tools I used (Claude, Codex, Codacy and Sonar), how I ran them, and points at `AGENTS.md`.
+- `docs/final-project.md` points at the video script and lists the save-failure path.
+
+### Removed
+
+- `GritTrack.Tests/`: an older copy of the offline, rules, reminder and GPA tests. The real ones moved into `GritTrack.App.Tests` back on 2026-11-17 (and that copy has 3 more offline tests), but the old folder and its line in `GritTrack.slnx` stuck around, so the same tests ran twice.
+
 ## 2026-12-02 (repo cleanup)
 
 No app or API code changed in this one. It's all junk files, the ignore list and `.env.example`.
@@ -90,6 +114,55 @@ No app or API code changed in this one. It's all junk files, the ignore list and
 
 - `docs/singleton-vs-scoped.md`: why the JSON repo is a singleton and the SQL repo is scoped.
 - Comment in `Program.cs` spelling out the scoped rationale for `SqlCourseRepository`.
+
+## 2026-11-27 (final project)
+
+### Fixed (Final Project, Codex review on PR #101)
+
+- Deleting a course that was made offline and never synced left its assignments on the phone. The next offline course reuses the same negative ID, so it picked them up. `OfflineCourseRepository` now takes an optional `onTemporaryCourseDiscarded` callback and `MauiProgram` hooks it to `LocalAssignmentStore.RemoveCourseAsync`.
+- Sync took a change off the waiting list without updating the saved copy of the course list. If the refresh right after couldn't reach the server, an edit could flip back or a deleted course could reappear. Sync now writes each change that went through (or was already gone) into the saved copy first.
+- `CourseService` answered 409 "duplicate course code" for ANY database save failure. It now only does that for SQL Server's unique-index errors (2601 and 2627), so other failures come out as a normal server error instead of a fake duplicate message.
+
+### Added
+
+- Three tests in `OfflineCourseRepositoryTests.cs`: deleting an unsynced course clears its temporary ID, and the list still shows a just-synced edit (and doesn't bring back a just-synced delete) when the refresh can't reach the server.
+
+### Fixed (Codacy)
+
+- `OfflineCourseRepository.SendAsync`: the `switch` on `change.Kind` had no `default`. Added one that throws `InvalidOperationException`, so a new `PendingChangeKind` that sync doesn't know about fails loudly instead of getting skipped and lost.
+- `CourseListPageModel` constructor had 9 parameters (limit is 8). Moved login, sync, photo and reminder services into one new `CourseListPageModelServices` class (`PageModels/CourseListPageModelServices.cs`). The constructor is down to 6 parameters and nothing else in the page model changed. Registered in `MauiProgram.cs`.
+
+### Fixed (Final Project)
+
+- `OfflineCourseRepository.SendAsync` now has a `default` case on its `switch (change.Kind)` that throws an `InvalidOperationException`. Sonar flagged it. Before, a new `PendingChangeKind` with no matching case would just get skipped and the queued change would quietly disappear on sync. Now it fails loud.
+
+## 2026-11-25 (final project)
+
+### Fixed (Final Project)
+
+- `AndroidManifest.xml` was missing the storage permissions MAUI's MediaPicker docs list for Android 12 and older (`READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`, both `maxSdkVersion="32"`) and `READ_MEDIA_IMAGES` for Android 13+. Without them, Take Photo and Pick From Gallery can fail on older phones and emulators.
+
+### Added
+
+- `GritTrack.App.Tests/AndroidManifestTests.cs`: 10 tests that read the real manifest and check every permission the final project features need.
+
+## 2026-11-17 (final project)
+
+### Added (Final Project)
+
+- **Assignment photos.** The course page now lists its assignments. Tap one to take a photo or pick one from the gallery, and it's saved on the phone and shown on the assignment. `Services/Photos/PhotoService.cs`, `PageModels/AssignmentRowItem.cs`.
+- **Offline mode + sync.** When the API can't be reached the course list loads from a saved copy and changes go on a waiting list. A card on the course list shows what's waiting, with **Sync Now**. `Services/Offline/`.
+- **Due date reminders.** A notification at 9 AM the day before an assignment is due. Android only, through the `Plugin.LocalNotification` package. `Services/Reminders/`, `Platforms/Android/AndroidReminderService.cs`.
+- Mark an assignment done from the same card.
+- 33 new tests in `GritTrack.App.Tests` (offline rules, sync, reminder timing, GPA math, assignment store).
+- `docs/final-project-proposal.md` and `docs/final-project.md`. README: features, Demo Login, AI Use Note.
+
+### Changed
+
+- `ApiResponseReader` now throws `ApiUnreachableException` when the server never answers and `ApiNotFoundException` for a 404. Both are still `ApiRequestException`s with the same messages, so nothing that catches the old one breaks.
+- `ICourseRepository` has one new method, `UpdateAssignmentLocalAsync`.
+- `AndroidManifest.xml`: camera and notification permissions.
+- Dropping a course also clears its reminders and photos.
 
 ## 2026-11-15
 

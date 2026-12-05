@@ -13,6 +13,12 @@ GritTrack is a cross-platform student scheduling and GPA tracking application bu
   - Organize assignments by type, including homework, quizzes, tests, projects, readings, and other work.
   - Track due dates, completion status, points, estimated effort, and notes.
   - Identify overdue and upcoming assignments.
+- **Assignment photos**
+  - Take a photo or pick one from the gallery and attach it to an assignment. It stays on the phone and shows on the assignment later.
+- **Offline mode**
+  - No server? The course list comes from the copy saved on the phone, and changes wait on a list until you tap **Sync Now**.
+- **Due date reminders**
+  - A notification at 9 AM the day before an assignment is due (Android). See [docs/final-project.md](docs/final-project.md) for all three.
 - **GPA calculation**
   - Calculate a current GPA from tracked courses.
   - Optionally include a starting GPA and completed credits for students who are continuing an existing academic record.
@@ -89,17 +95,18 @@ GritTrack/
 
 Important application components include:
 
-- `MauiProgram.cs` — configures the MAUI application and dependency injection.
+- `MauiProgram.cs`: configures the MAUI application and dependency injection.
 - `AppShell.xaml` - hosts the bottom tab bar (Courses and Mid-State Hub). The Courses tab title comes from `AppShellViewModel`. Pushed pages are registered in `AppShell.xaml.cs` using the names in `Services/Routes.cs`.
-- `INavigationService` / `ShellNavigationService` — the only place that talks to `Shell`. Page models call it to navigate and show alerts, so the pages themselves have no navigation code.
-- `CourseListPageModel` — manages courses, starting GPA data, GPA recalculation, course search, the what-if GPA simulator, and course actions.
+- `INavigationService` / `ShellNavigationService`: the only place that talks to `Shell`. Page models call it to navigate and show alerts, so the pages themselves have no navigation code.
+- `CourseListPageModel`: manages courses, starting GPA data, GPA recalculation, course search, the what-if GPA simulator, and course actions.
+- `CourseListPageModelServices` - one bag holding the login, sync, photo and reminder services so `CourseListPageModel` keeps its constructor short.
 - `MidStateHubPageModel` - the Mid-State Hub tab: portal links, course picker, and the syllabus importer.
-- `ValidatedField` / `ErrorBanner` (in `Controls/`) — the shared form box with pink error state and the big error card.
-- `SimulatedAssignmentItem` — one upcoming assignment and its expected score in the what-if simulator.
-- `GpaCalculatorService` — calculates GPA values and academic status.
-- `ICourseRepository` — abstracts course storage.
-- `IGpaProfileRepository` — abstracts starting GPA storage.
-- `ThemeService` — updates the application theme according to GPA status.
+- `ValidatedField` / `ErrorBanner` (in `Controls/`): the shared form box with pink error state and the big error card.
+- `SimulatedAssignmentItem`: one upcoming assignment and its expected score in the what-if simulator.
+- `GpaCalculatorService`: calculates GPA values and academic status.
+- `ICourseRepository`: abstracts course storage.
+- `IGpaProfileRepository`: abstracts starting GPA storage.
+- `ThemeService`: updates the application theme according to GPA status.
 
 ### Navigation (MVVM)
 
@@ -238,6 +245,8 @@ Courses now live behind the **GritTrack API** (`GritTrack.Api`). The app talks t
 - The starting GPA (`IGpaProfileRepository`) is still in memory and resets when the app fully restarts.
 - Imported assignments are saved on the phone in `local-assignments.json` (`LocalAssignmentStore`, via `ICourseRepository.SaveAssignmentsLocalAsync`) because the API doesn't store them yet.
 - `InMemoryCourseRepository` is still in `Services/` for tests but is no longer registered in `MauiProgram.cs`.
+- Offline mode keeps two more files on the phone: `courses-cache.json` (the last course list from the server) and `pending-changes.json` (changes waiting to sync). `OfflineCourseRepository` sits in front of `ApiCourseRepository` and is what the app gets when it asks for `ICourseRepository`.
+- Assignment photos are copied into an `assignment-photos` folder in the app's own storage. Only the file name is saved on the assignment.
 
 ## Architecture Notes
 
@@ -268,11 +277,36 @@ dotnet test GritTrack.App.Tests/GritTrack.App.Tests.csproj
 ```
 
 - `GritTrack.Api.Tests` covers the API, the SQL Server code and migrations, and the Postman files. The tests that need a real SQL Server use LocalDB and skip themselves if it is not installed.
-- `GritTrack.App.Tests` covers the app's sign in, token handling, API client and local assignment storage. It compiles the app's real source files, so it does not need an emulator.
+- `GritTrack.App.Tests` covers the app's sign in, token handling, API client, local assignment storage, offline mode and sync, and reminder timing. It compiles the app's real source files, so it does not need an emulator.
 
 GitHub runs both of these on every pull request (`.github/workflows/ci.yml`). The MAUI app itself isn't built there.
 
 What each file checks, and how to add to them, is in [docs/testing.md](docs/testing.md).
+
+## Demo Login
+
+The app has one demo account. The user name is `demo`. The password is whatever you set yourself with `dotnet user-secrets set "Auth:DemoPassword" "..."` (see [GritTrack.Api/README.md](GritTrack.Api/README.md)). It is not in the repo on purpose.
+
+## AI Use Note
+
+I used AI on this project, and I can explain every part of the code it touched.
+
+**What I used**
+
+- **Claude (Anthropic)** was my main coding partner. It wrote and reviewed code, tests and docs, and ran the builds and tests.
+- **Codex** did a second, separate review on the big final project pull request (#101). It caught three real bugs that are fixed now (see the 2026-11-27 final project entry in [docs/CHANGELOG.md](docs/CHANGELOG.md)).
+- **Codacy and Sonar** scanned the pull requests. They caught a `switch` with no `default` and a constructor with too many parameters, both fixed.
+
+**How I ran it**
+
+- I picked Option 1 and the features, and the proposal ([docs/final-project-proposal.md](docs/final-project-proposal.md)) lays out every failure case I wanted handled.
+- Work went in as branches and pull requests, and fixes came in as their own small PRs so I could read each one. Nothing merged without me reading it.
+- I didn't let one AI check its own work. A second tool reviewed it, and the tests had to pass.
+- The rules the AI follows in this repo (commands, layout, no `var`, update the docs) are in [AGENTS.md](AGENTS.md).
+
+**What it helped with most**
+
+Offline sync, the photo service, the reminder service, the tests for all three, and the docs.
 
 ## Contributing
 
