@@ -35,7 +35,7 @@ public class JsonCourseRepositoryTests : IDisposable
     [Fact]
     public async Task GetAll_WithNoFile_ReturnsEmptyList()
     {
-        var courses = await _repository.GetAllAsync(CancellationToken.None);
+        List<Course> courses = await _repository.GetAllAsync(CancellationToken.None);
 
         Assert.Empty(courses);
     }
@@ -45,7 +45,7 @@ public class JsonCourseRepositoryTests : IDisposable
     {
         await File.WriteAllTextAsync(DataFile, string.Empty);
 
-        var courses = await _repository.GetAllAsync(CancellationToken.None);
+        List<Course> courses = await _repository.GetAllAsync(CancellationToken.None);
 
         Assert.Empty(courses);
     }
@@ -53,8 +53,8 @@ public class JsonCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Add_AssignsIdsAndWritesTheFile()
     {
-        var first = await _repository.AddAsync(NewCourse("CS201"), CancellationToken.None);
-        var second = await _repository.AddAsync(NewCourse("CS202"), CancellationToken.None);
+        Course first = await _repository.AddAsync(NewCourse("CS201"), CancellationToken.None);
+        Course second = await _repository.AddAsync(NewCourse("CS202"), CancellationToken.None);
 
         Assert.Equal(1, first.Id);
         Assert.Equal(2, second.Id);
@@ -67,10 +67,10 @@ public class JsonCourseRepositoryTests : IDisposable
     [Fact]
     public async Task Add_FromManyCallersAtOnce_NeverHandsOutTheSameId()
     {
-        var adds = Enumerable.Range(0, 20)
+        IEnumerable<Task<Course>> adds = Enumerable.Range(0, 20)
             .Select(number => _repository.AddAsync(NewCourse($"CS{number}"), CancellationToken.None));
 
-        var saved = await Task.WhenAll(adds);
+        Course[] saved = await Task.WhenAll(adds);
 
         Assert.Equal(20, saved.Select(course => course.Id).Distinct().Count());
         Assert.Equal(20, (await _repository.GetAllAsync(CancellationToken.None)).Count);
@@ -79,7 +79,7 @@ public class JsonCourseRepositoryTests : IDisposable
     [Fact]
     public async Task UpdateAndDelete_OnMissingId_ReturnFalse()
     {
-        var ghost = NewCourse("CS999");
+        Course ghost = NewCourse("CS999");
         ghost.Id = 42;
 
         Assert.False(await _repository.UpdateAsync(ghost, CancellationToken.None));

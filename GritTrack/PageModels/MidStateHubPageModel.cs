@@ -6,35 +6,62 @@ using GritTrack.Services.Api;
 
 namespace GritTrack.PageModels
 {
+    /// <summary>One link card on the Hub tab: a Mid-State site with its name, what it's for, and its color.</summary>
     public class CampusPortalItem
     {
+        /// <summary>The site's name on the card.</summary>
         public string Name { get; set; } = string.Empty;
+        /// <summary>The small group label, like "Collaboration".</summary>
         public string Category { get; set; } = string.Empty;
+        /// <summary>One line on what you'd go there for.</summary>
         public string Description { get; set; } = string.Empty;
+        /// <summary>Where tapping the card takes you.</summary>
         public string Url { get; set; } = string.Empty;
+        /// <summary>The card's pastel color as a hex code. Mint unless set.</summary>
         public string AccentHex { get; set; } = "#9fe0bd";
 
+        /// <summary>That hex code turned into a color the page can use.</summary>
         public Color AccentTint => Color.FromArgb(AccentHex);
+        /// <summary>The same color as a brush, for borders and fills.</summary>
         public Brush AccentBrush => new SolidColorBrush(AccentTint);
     }
 
+    /// <summary>
+    /// The Mid-State Hub tab: quick links to the school's sites, plus a syllabus importer
+    /// that turns pasted lines into assignments for one of your courses.
+    /// </summary>
     public class MidStateHubPageModel : BaseViewModel
     {
+        // /* ---------- services ---------- */
+
         private readonly ICourseRepository _courseRepository;
         private readonly IAuthService _authService;
 
+        // /* ---------- lists and buttons ---------- */
+
+        /// <summary>The link cards at the top of the tab.</summary>
         public ObservableCollection<CampusPortalItem> Portals { get; }
+        /// <summary>Your courses, for the course picker.</summary>
         public ObservableCollection<Course> AvailableCourses { get; }
 
+        /// <summary>The assignments pulled out of the pasted syllabus, waiting for you to check and import them.</summary>
         public ObservableCollection<Assignment> ParsedAssignments { get; }
 
+        /// <summary>Opens a link card's site.</summary>
         public RelayCommand<string> OpenUrlCommand { get; }
+        /// <summary>Opens or closes the course picker.</summary>
         public RelayCommand ToggleCoursePickerCommand { get; }
+        /// <summary>Picks a course and closes the picker.</summary>
         public RelayCommand<Course> SelectCourseCommand { get; }
+        /// <summary>Reads the pasted syllabus into a list of assignments.</summary>
         public RelayCommand ParseSyllabusCommand { get; }
+        /// <summary>Saves the parsed assignments into the picked course. Only on when there's a course and something to import.</summary>
         public RelayCommand ImportSyllabusCommand { get; }
 
+        // /* ---------- course picker ---------- */
+
         private Course? _selectedCourse;
+        /// <summary>The course the imported assignments will go into.</summary>
         public Course? SelectedCourse
         {
             get => _selectedCourse;
@@ -48,6 +75,7 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>What the picker button says: the picked course, or a hint when there isn't one.</summary>
         public string SelectedCourseDisplay
         {
             get
@@ -61,16 +89,24 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>True when there are no courses yet, so the picker can say to add one first.</summary>
         public bool HasNoCourses => AvailableCourses.Count == 0;
 
         private bool _isCoursePickerOpen;
+        /// <summary>True while the course picker card is open.</summary>
         public bool IsCoursePickerOpen
         {
             get => _isCoursePickerOpen;
             set => SetProperty(ref _isCoursePickerOpen, value);
         }
 
+        // /* ---------- syllabus importer state ---------- */
+
         private string _syllabusRawText = string.Empty;
+        /// <summary>
+        /// The pasted syllabus text. Changing it clears the parsed list,
+        /// so you never import a list that doesn't match what's in the box.
+        /// </summary>
         public string SyllabusRawText
         {
             get => _syllabusRawText;
@@ -81,11 +117,14 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>True when there's a parsed list to show.</summary>
         public bool HasParsedAssignments => ParsedAssignments.Count > 0;
 
+        // true while an import is saving, so the Import button can't be hit twice
         private bool _isImporting;
 
         private string _importStatusMessage = string.Empty;
+        /// <summary>The line under the importer saying what happened (found 5, imported 5, couldn't open...).</summary>
         public string ImportStatusMessage
         {
             get => _importStatusMessage;
@@ -96,15 +135,20 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>True when there's a status line to show.</summary>
         public bool HasImportStatusMessage => !string.IsNullOrWhiteSpace(ImportStatusMessage);
 
         private bool _isImportError;
+        /// <summary>True when the status line is bad news, so it shows in the error color.</summary>
         public bool IsImportError
         {
             get => _isImportError;
             set => SetProperty(ref _isImportError, value);
         }
 
+        // /* ---------- setup ---------- */
+
+        /// <summary>Takes the services, fills in the link cards, and wires up the buttons.</summary>
         public MidStateHubPageModel(ICourseRepository courseRepository, IAuthService authService)
         {
             _courseRepository = courseRepository;
@@ -113,6 +157,7 @@ namespace GritTrack.PageModels
             AvailableCourses = new ObservableCollection<Course>();
             ParsedAssignments = new ObservableCollection<Assignment>();
 
+            // the school sites, each with its own pastel so the cards are easy to tell apart
             Portals = new ObservableCollection<CampusPortalItem>
             {
                 new()
@@ -169,6 +214,7 @@ namespace GritTrack.PageModels
 
             ToggleCoursePickerCommand = new RelayCommand(() =>
             {
+                // nothing to pick yet? try loading the courses while the picker opens
                 if (!IsCoursePickerOpen && AvailableCourses.Count == 0)
                     _ = LoadCoursesAsync();
 
@@ -187,6 +233,7 @@ namespace GritTrack.PageModels
 
             ImportSyllabusCommand = new RelayCommand(() => _ = ImportSyllabusAsync(), CanImport);
 
+            // the list fills and empties from a few places, so react to it here instead of in each one
             ParsedAssignments.CollectionChanged += (_, _) =>
             {
                 OnPropertyChanged(nameof(HasParsedAssignments));
@@ -194,6 +241,12 @@ namespace GritTrack.PageModels
             };
         }
 
+        // /* ---------- loading courses and opening links ---------- */
+
+        /// <summary>
+        /// Reloads the course picker. Keeps the same course picked if it's still there,
+        /// otherwise picks the first one. The page calls this every time the tab shows.
+        /// </summary>
         public async Task LoadCoursesAsync()
         {
             try
@@ -221,6 +274,7 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>Opens a link card's site in the browser.</summary>
         private async Task OpenPortalAsync(string? url)
         {
             if (string.IsNullOrWhiteSpace(url))
@@ -236,8 +290,15 @@ namespace GritTrack.PageModels
             }
         }
 
+        // /* ---------- reading and importing the syllabus ---------- */
+
+        /// <summary>Import only works with a course picked, something parsed, and no import already running.</summary>
         private bool CanImport() => SelectedCourse is not null && ParsedAssignments.Count > 0 && !_isImporting;
 
+        /// <summary>
+        /// Turns each pasted line into an assignment. A line looks like
+        /// "title | due date | points", and only the title is required.
+        /// </summary>
         private void ParseSyllabus()
         {
             if (string.IsNullOrWhiteSpace(SyllabusRawText))
@@ -256,10 +317,12 @@ namespace GritTrack.PageModels
                 if (string.IsNullOrWhiteSpace(title))
                     continue;
 
+                // no date, or one that won't read? give it 5 days so it still lands on the list
                 DateTime dueDate = parts.Length > 1 && DateTime.TryParse(parts[1], out DateTime parsedDate)
                     ? parsedDate
                     : DateTime.Today.AddDays(5);
 
+                // keep only the digits and dots, so "50 pts" still reads as 50. no points = 50
                 string pointsText = parts.Length > 2
                     ? new string(parts[2].Where(character => char.IsDigit(character) || character == '.').ToArray())
                     : string.Empty;
@@ -269,6 +332,7 @@ namespace GritTrack.PageModels
 
                 parsedAssignments.Add(new Assignment
                 {
+                    // a random number so each new row gets its own ID
                     ID = Random.Shared.Next(10000, 999999),
                     Title = title,
                     Type = AssignmentType.Homework,
@@ -292,6 +356,7 @@ namespace GritTrack.PageModels
             ShowStatus($"Found {ParsedAssignments.Count} assignment(s). Check them, then hit Import.", isError: false);
         }
 
+        /// <summary>Saves the parsed assignments into the picked course (after a login if needed) and says how it went.</summary>
         private async Task ImportSyllabusAsync()
         {
             Course? targetCourse = SelectedCourse;
@@ -308,8 +373,10 @@ namespace GritTrack.PageModels
                 if (!_authService.IsSignedIn && !await _authService.RequestLoginAsync())
                     throw new LoginCancelledException();
 
+                // saved on this phone for now, the API can't store assignments yet
                 AssignmentImportResult result = await _courseRepository.SaveAssignmentsLocalAsync(targetCourse.ID, importedAssignments);
 
+                // add them to the course we already have in memory too, so other pages see them without a reload
                 foreach (Assignment addedAssignment in result.AddedAssignments)
                 {
                     if (!targetCourse.Assignments.Contains(addedAssignment))
@@ -340,6 +407,9 @@ namespace GritTrack.PageModels
             }
         }
 
+        // /* ---------- helpers ---------- */
+
+        /// <summary>Puts a message on the status line, in the error color or not.</summary>
         private void ShowStatus(string message, bool isError)
         {
             IsImportError = isError;

@@ -1,5 +1,6 @@
 namespace GritTrack.Services.Photos
 {
+    /// <summary>How a try at taking or picking a photo turned out.</summary>
     public enum PhotoStatus
     {
         Saved,
@@ -9,22 +10,28 @@ namespace GritTrack.Services.Photos
         Failed
     }
 
-    // what happened, the saved file's name when it worked, and a message
-    // that's safe to show on screen when it didn't
+    /// <summary>
+    /// What happened, the saved file's name when it worked, and a message
+    /// that's safe to show on screen when it didn't.
+    /// </summary>
     public record PhotoResult(PhotoStatus Status, string? FileName, string Message);
 
-    // takes or picks a photo and keeps a copy inside the app's own folder.
-    // PageModels use this instead of touching the camera themselves
+    /// <summary>
+    /// Takes or picks a photo and keeps a copy inside the app's own folder.
+    /// PageModels use this instead of touching the camera themselves.
+    /// </summary>
     public interface IPhotoService
     {
+        /// <summary>Opens the camera and saves the shot into the app's folder.</summary>
         Task<PhotoResult> TakePhotoAsync();
 
+        /// <summary>Opens the gallery and saves a copy of the pick into the app's folder.</summary>
         Task<PhotoResult> PickFromGalleryAsync();
 
-        // where a saved photo lives on this device, for showing it
+        /// <summary>Where a saved photo lives on this device, for showing it.</summary>
         string GetFullPath(string fileName);
 
-        // removes a saved photo. fine to call with null or a file that's already gone
+        /// <summary>Removes a saved photo. fine to call with null or a file that's already gone.</summary>
         void Delete(string? fileName);
     }
 }

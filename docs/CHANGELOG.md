@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-05 (code cleanup and docs)
+
+No new features and nothing you can see in the app changed. This one is all about the code being easier to read and the docs matching it.
+
+### Added
+
+- `.editorconfig` in the root. Visual Studio and VS Code now flag `var` on their own, so "write the real type" isn't just a line in `AGENTS.md` anymore.
+- `GritTrack/Services/GpaSimulatorService.cs`: the what-if simulator math (real graded points plus the slider scores, per course) moved out of `CourseListPageModel` into its own service. Page models can't be tested here, services can, so now that math has tests.
+- `GpaSimulatorServiceTests.cs`: no sliders = nothing moves, slider scores blend with real points, the real course never changes, which assignments still count as upcoming, and the rounding.
+- Two more `GpaCalculatorServiceTests`: blending in a starting GPA, and the PTK status lines.
+- `docs/code-layout.md`: the map of what lives where in the app and the API, plus the house rules for adding code.
+
+### Changed
+
+- No `var` anywhere now. The tests and the API had a few hundred left, and they all have their real type.
+- `/// <summary>` on every class and public member across the app, the API and the test helpers. Most of them were already there as plain `//` notes, so they kept their wording and just moved into a summary. Longer files got `// /* ---------- section ---------- */` headers so it's easy to jump around.
+- The PTK lines (3.5 to get in, 3.0 to stay in) live in `GpaCalculatorService` now, with `GetPtkStatus`. `CourseListPageModel` had its own copy.
+- `GpaCalculatorService` loops use full names (`assignment`, `course` instead of `a`, `c`), and the "OPTIMIZATION: O(N)" notes are plain sentences now. `CalculateGpa(courses)` just calls the starting GPA version with zeros, same answer, one copy of the math.
+- `CourseListPageModel`: `_sync` and `_navigation` are `_syncService` and `_navigationService`, and the file is split into sections (sign in, course list and search, simulator, GPA card, sync card, starting GPA, and so on).
+- Event handlers in `ValidatedField` and `BluOSBottomSheet` call their event argument `eventArguments` instead of `e`.
+- Test logins use `"password"` instead of `"pw"`.
+- Codacy on PR #116: every regex in `PortSettingsTests` and `PostmanFilesTests` has a 1 second time limit now, and the GPA math checks for `<= 0` instead of an exact `== 0` on decimal numbers. Same answers, the scanner just likes it better.
+- Long dashes are out of the code comments, the XAML comments and one error message.
+- `README.md`, `AGENTS.md`, `docs/testing.md` and `docs/course-search-and-gpa-simulator.md` point at the new service and the layout doc.
+
+### Removed
+
+- `GritTrack/Services/InMemoryCourseRepository.cs`. Nothing registered it, and the tests have their own fake, so it was just sitting there.
+
 ## 2026-12-02 (final project hand-in)
 
 ### Added

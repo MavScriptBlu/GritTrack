@@ -6,12 +6,16 @@ namespace GritTrack.Api.Configuration;
 /// </summary>
 public class AuthOptions
 {
+    /// <summary>The name of the settings section these values get read from.</summary>
     public const string SectionName = "Auth";
 
-    /// <summary>true = writes need a login token. false = anyone can write (for the "auth off" demo).</summary>
+    /// <summary>True = writes need a login token. false = anyone can write (for the "auth off" demo).</summary>
     public bool Enabled { get; set; }
 
+    /// <summary>Who made the token. The API stamps this on every token and checks it on the way back in.</summary>
     public string Issuer { get; set; } = "GritTrack.Api";
+
+    /// <summary>Who the token is meant for (the app). A token made for something else gets turned away.</summary>
     public string Audience { get; set; } = "GritTrack.Client";
 
     /// <summary>The one demo account's user name. Not a secret.</summary>

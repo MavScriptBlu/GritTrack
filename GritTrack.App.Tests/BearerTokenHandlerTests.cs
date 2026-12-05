@@ -11,12 +11,12 @@ public class BearerTokenHandlerTests
     // runs one request through the handler and returns what actually went out
     private static async Task<RecordedRequest> SendThroughHandler(FakeAuthService authService, HttpMethod method)
     {
-        var inner = StubHttpMessageHandler.Always(HttpStatusCode.OK);
-        var handler = new BearerTokenHandler(authService) { InnerHandler = inner };
-        using var invoker = new HttpMessageInvoker(handler);
-        using var request = new HttpRequestMessage(method, "https://localhost:5227/api/courses");
+        StubHttpMessageHandler inner = StubHttpMessageHandler.Always(HttpStatusCode.OK);
+        BearerTokenHandler handler = new BearerTokenHandler(authService) { InnerHandler = inner };
+        using HttpMessageInvoker invoker = new HttpMessageInvoker(handler);
+        using HttpRequestMessage request = new HttpRequestMessage(method, "https://localhost:5227/api/courses");
 
-        using var response = await invoker.SendAsync(request, CancellationToken.None);
+        using HttpResponseMessage response = await invoker.SendAsync(request, CancellationToken.None);
 
         return Assert.Single(inner.Requests);
     }
@@ -27,9 +27,9 @@ public class BearerTokenHandlerTests
     [InlineData("DELETE")]
     public async Task Writes_GetTheBearerToken(string methodName)
     {
-        var authService = new FakeAuthService { Token = "my.login.token" };
+        FakeAuthService authService = new FakeAuthService { Token = "my.login.token" };
 
-        var sent = await SendThroughHandler(authService, new HttpMethod(methodName));
+        RecordedRequest sent = await SendThroughHandler(authService, new HttpMethod(methodName));
 
         Assert.Equal("Bearer my.login.token", sent.Authorization);
     }
@@ -70,9 +70,9 @@ public class BearerTokenHandlerTests
     [InlineData("DELETE")]
     public async Task Writes_StillGoOut_WhenThereIsNoToken_SoTheServerCanAnswer401(string methodName)
     {
-        var authService = new FakeAuthService { Token = null };
+        FakeAuthService authService = new FakeAuthService { Token = null };
 
-        var sent = await SendThroughHandler(authService, new HttpMethod(methodName));
+        RecordedRequest sent = await SendThroughHandler(authService, new HttpMethod(methodName));
 
         Assert.Null(sent.Authorization);
         Assert.Equal(1, authService.TokenRequestCount);
@@ -81,17 +81,17 @@ public class BearerTokenHandlerTests
     [Fact]
     public async Task TheTokenIsAskedForOncePerWrite_SoAFreshLoginIsPickedUpRightAway()
     {
-        var authService = new FakeAuthService { Token = "first" };
-        var inner = StubHttpMessageHandler.Always(HttpStatusCode.OK);
-        var handler = new BearerTokenHandler(authService) { InnerHandler = inner };
-        using var invoker = new HttpMessageInvoker(handler);
+        FakeAuthService authService = new FakeAuthService { Token = "first" };
+        StubHttpMessageHandler inner = StubHttpMessageHandler.Always(HttpStatusCode.OK);
+        BearerTokenHandler handler = new BearerTokenHandler(authService) { InnerHandler = inner };
+        using HttpMessageInvoker invoker = new HttpMessageInvoker(handler);
 
-        using (var first = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses"))
+        using (HttpRequestMessage first = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses"))
             (await invoker.SendAsync(first, CancellationToken.None)).Dispose();
 
         authService.Token = "second";
 
-        using (var second = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses"))
+        using (HttpRequestMessage second = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses"))
             (await invoker.SendAsync(second, CancellationToken.None)).Dispose();
 
         Assert.Equal(new[] { "Bearer first", "Bearer second" }, inner.Requests.Select(sent => sent.Authorization));
@@ -100,15 +100,15 @@ public class BearerTokenHandlerTests
     [Fact]
     public async Task TheResponseFromTheInnerHandler_IsPassedBackUntouched()
     {
-        var authService = new FakeAuthService { Token = "my.login.token" };
-        var handler = new BearerTokenHandler(authService)
+        FakeAuthService authService = new FakeAuthService { Token = "my.login.token" };
+        BearerTokenHandler handler = new BearerTokenHandler(authService)
         {
             InnerHandler = StubHttpMessageHandler.Always(HttpStatusCode.Created, """{"id":7}""")
         };
-        using var invoker = new HttpMessageInvoker(handler);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses");
+        using HttpMessageInvoker invoker = new HttpMessageInvoker(handler);
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses");
 
-        using var response = await invoker.SendAsync(request, CancellationToken.None);
+        using HttpResponseMessage response = await invoker.SendAsync(request, CancellationToken.None);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal("""{"id":7}""", await response.Content.ReadAsStringAsync());
@@ -117,11 +117,11 @@ public class BearerTokenHandlerTests
     [Fact]
     public async Task TheBodyOfTheRequest_IsNotChanged()
     {
-        var authService = new FakeAuthService { Token = "my.login.token" };
-        var inner = StubHttpMessageHandler.Always(HttpStatusCode.OK);
-        var handler = new BearerTokenHandler(authService) { InnerHandler = inner };
-        using var invoker = new HttpMessageInvoker(handler);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses")
+        FakeAuthService authService = new FakeAuthService { Token = "my.login.token" };
+        StubHttpMessageHandler inner = StubHttpMessageHandler.Always(HttpStatusCode.OK);
+        BearerTokenHandler handler = new BearerTokenHandler(authService) { InnerHandler = inner };
+        using HttpMessageInvoker invoker = new HttpMessageInvoker(handler);
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses")
         {
             Content = new StringContent("""{"name":"Databases"}""")
         };

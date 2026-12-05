@@ -1,15 +1,16 @@
-// ============================================================================
-// JsonCourseRepository - stores courses in a JSON file
-// good for local dev, not for production. thread-safe via semaphore.
-// ============================================================================
-
 using System.Text.Json;
 using GritTrack.Api.Models;
 
 namespace GritTrack.Api.Repositories;
 
+/// <summary>
+/// Stores courses in a JSON file (Data/courses.json). Good for local dev, not for production.
+/// One lock around the file means two requests never read and write it at the same time.
+/// </summary>
 public class JsonCourseRepository : ICourseRepository
 {
+    // /* ---------- setup ---------- */
+
     private readonly string _filePath;
     private readonly SemaphoreSlim _fileLock = new(1, 1);
 
@@ -18,12 +19,15 @@ public class JsonCourseRepository : ICourseRepository
         WriteIndented = true
     };
 
+    /// <summary>Points at Data/courses.json under the app folder and makes the Data folder if it's missing.</summary>
     public JsonCourseRepository(IWebHostEnvironment environment)
     {
         string dataFolder = Path.Combine(environment.ContentRootPath, "Data");
         Directory.CreateDirectory(dataFolder);
         _filePath = Path.Combine(dataFolder, "courses.json");
     }
+
+    // /* ---------- reads ---------- */
 
     /// <inheritdoc />
     public async Task<List<Course>> GetAllAsync(CancellationToken cancellationToken)
@@ -69,6 +73,8 @@ public class JsonCourseRepository : ICourseRepository
             _fileLock.Release();
         }
     }
+
+    // /* ---------- writes ---------- */
 
     /// <inheritdoc />
     public async Task<Course> AddAsync(Course course, CancellationToken cancellationToken)
@@ -130,8 +136,12 @@ public class JsonCourseRepository : ICourseRepository
         }
     }
 
-    // reads entire file - caller must hold the lock
-    // missing, empty, or busted file = start fresh instead of blowing up the API
+    // /* ---------- file helpers ---------- */
+
+    /// <summary>
+    /// Reads the entire file. The caller must hold the lock.
+    /// Missing, empty, or busted file = start fresh instead of blowing up the API.
+    /// </summary>
     private async Task<List<Course>> ReadAllAsync(CancellationToken cancellationToken)
     {
         try
@@ -162,8 +172,10 @@ public class JsonCourseRepository : ICourseRepository
         }
     }
 
-    // atomic write: temp file then rename, so no half-written files.
-    // CancellationToken.None on purpose - a cancelled request shouldn't leave a torn temp file behind
+    /// <summary>
+    /// Safe write: write a temp file first, then swap it in, so there are no half-written files.
+    /// CancellationToken.None on purpose: a cancelled request shouldn't leave a torn temp file behind.
+    /// </summary>
     private async Task WriteAllAsync(List<Course> courses, CancellationToken cancellationToken)
     {
         string tempPath = _filePath + ".tmp";

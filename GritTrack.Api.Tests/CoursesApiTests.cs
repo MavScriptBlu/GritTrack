@@ -35,17 +35,17 @@ public class CoursesApiTests : IDisposable
     // logs in as the demo user and puts the token on every request after
     private async Task SignInAsync()
     {
-        var response = await _client.PostAsJsonAsync("api/auth/login",
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/login",
             new LoginRequestDto { UserName = ApiFactory.DemoUserName, Password = ApiFactory.DemoPassword });
         response.EnsureSuccessStatusCode();
 
-        var login = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+        LoginResponseDto? login = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.Token);
     }
 
     private async Task<CourseResponseDto> CreateAsync(CourseRequestDto request)
     {
-        var response = await _client.PostAsJsonAsync("api/courses", request);
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/courses", request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<CourseResponseDto>())!;
     }
@@ -55,11 +55,11 @@ public class CoursesApiTests : IDisposable
     [Fact]
     public async Task Login_WithCorrectCredentials_ReturnsToken()
     {
-        var response = await _client.PostAsJsonAsync("api/auth/login",
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/login",
             new LoginRequestDto { UserName = ApiFactory.DemoUserName, Password = ApiFactory.DemoPassword });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var login = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+        LoginResponseDto? login = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         Assert.False(string.IsNullOrWhiteSpace(login!.Token));
         Assert.True(login.ExpiresAtUtc > DateTime.UtcNow);
     }
@@ -67,7 +67,7 @@ public class CoursesApiTests : IDisposable
     [Fact]
     public async Task Login_WithWrongPassword_Returns401()
     {
-        var response = await _client.PostAsJsonAsync("api/auth/login",
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/login",
             new LoginRequestDto { UserName = ApiFactory.DemoUserName, Password = "nope" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -76,7 +76,7 @@ public class CoursesApiTests : IDisposable
     [Fact]
     public async Task Login_WithMissingFields_Returns400()
     {
-        var response = await _client.PostAsJsonAsync("api/auth/login", new { });
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/login", new { });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -86,7 +86,7 @@ public class CoursesApiTests : IDisposable
     [Fact]
     public async Task GetAll_WithoutToken_Returns200()
     {
-        var response = await _client.GetAsync("api/courses");
+        HttpResponseMessage response = await _client.GetAsync("api/courses");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -97,7 +97,7 @@ public class CoursesApiTests : IDisposable
         // the app sends its token on every request. a bad one must not lock you out of browsing
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-a-real-token");
 
-        var response = await _client.GetAsync("api/courses");
+        HttpResponseMessage response = await _client.GetAsync("api/courses");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -105,7 +105,7 @@ public class CoursesApiTests : IDisposable
     [Fact]
     public async Task GetById_WhenMissing_Returns404()
     {
-        var response = await _client.GetAsync("api/courses/999");
+        HttpResponseMessage response = await _client.GetAsync("api/courses/999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -115,7 +115,7 @@ public class CoursesApiTests : IDisposable
     [Fact]
     public async Task Create_WithoutToken_Returns401()
     {
-        var response = await _client.PostAsJsonAsync("api/courses", SampleCourse());
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/courses", SampleCourse());
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -125,7 +125,7 @@ public class CoursesApiTests : IDisposable
     {
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not.a.real.token");
 
-        var response = await _client.PostAsJsonAsync("api/courses", SampleCourse());
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/courses", SampleCourse());
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -133,7 +133,7 @@ public class CoursesApiTests : IDisposable
     [Fact]
     public async Task Delete_WithoutToken_Returns401()
     {
-        var response = await _client.DeleteAsync("api/courses/1");
+        HttpResponseMessage response = await _client.DeleteAsync("api/courses/1");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -145,12 +145,12 @@ public class CoursesApiTests : IDisposable
     {
         await SignInAsync();
 
-        var response = await _client.PostAsJsonAsync("api/courses", SampleCourse(grade: "A-"));
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/courses", SampleCourse(grade: "A-"));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(response.Headers.Location);
 
-        var created = await response.Content.ReadFromJsonAsync<CourseResponseDto>();
+        CourseResponseDto? created = await response.Content.ReadFromJsonAsync<CourseResponseDto>();
         Assert.True(created!.Id > 0);
         Assert.Equal(3.7, created.GradePoints);
         Assert.Equal("CS201", created.CourseCode);
@@ -163,7 +163,7 @@ public class CoursesApiTests : IDisposable
         await CreateAsync(SampleCourse("CS201"));
 
         // same code, different letter case, still counts as a duplicate
-        var response = await _client.PostAsJsonAsync("api/courses", SampleCourse("cs201"));
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/courses", SampleCourse("cs201"));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -173,13 +173,13 @@ public class CoursesApiTests : IDisposable
     {
         await SignInAsync();
 
-        var response = await _client.PostAsJsonAsync("api/courses",
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/courses",
             new { courseCode = "CS201", credits = 3, currentGrade = "A" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         // the error key should say "name" (what the client sent), not "Name"
-        var body = await response.Content.ReadAsStringAsync();
+        string body = await response.Content.ReadAsStringAsync();
         Assert.Contains("\"name\"", body);
     }
 
@@ -190,7 +190,7 @@ public class CoursesApiTests : IDisposable
         await CreateAsync(SampleCourse("CS201"));
 
         // spaces around the code get trimmed on save, so this is still CS201
-        var response = await _client.PostAsJsonAsync("api/courses", SampleCourse(" CS201 "));
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/courses", SampleCourse(" CS201 "));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -205,7 +205,7 @@ public class CoursesApiTests : IDisposable
         await SignInAsync();
 
         // "A+" is two characters long but isn't a grade on our scale, "ZZ" is just nonsense
-        var response = await _client.PostAsJsonAsync("api/courses", SampleCourse(grade: grade));
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/courses", SampleCourse(grade: grade));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("\"currentGrade\"", await response.Content.ReadAsStringAsync());
@@ -217,12 +217,12 @@ public class CoursesApiTests : IDisposable
     public async Task GetById_AfterCreate_ReturnsTheCourse()
     {
         await SignInAsync();
-        var created = await CreateAsync(SampleCourse());
+        CourseResponseDto created = await CreateAsync(SampleCourse());
 
-        var response = await _client.GetAsync($"api/courses/{created.Id}");
+        HttpResponseMessage response = await _client.GetAsync($"api/courses/{created.Id}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var fetched = await response.Content.ReadFromJsonAsync<CourseResponseDto>();
+        CourseResponseDto? fetched = await response.Content.ReadFromJsonAsync<CourseResponseDto>();
         Assert.Equal(created.Id, fetched!.Id);
     }
 
@@ -233,7 +233,7 @@ public class CoursesApiTests : IDisposable
         await CreateAsync(SampleCourse("CS201", "A"));
         await CreateAsync(SampleCourse("CS202", "B"));
 
-        var courses = await _client.GetFromJsonAsync<List<CourseResponseDto>>("api/courses?grade=a");
+        List<CourseResponseDto>? courses = await _client.GetFromJsonAsync<List<CourseResponseDto>>("api/courses?grade=a");
 
         Assert.Single(courses!);
         Assert.Equal("CS201", courses![0].CourseCode);
@@ -245,12 +245,12 @@ public class CoursesApiTests : IDisposable
     public async Task Update_ChangesGradeAndRecalculatesPoints()
     {
         await SignInAsync();
-        var created = await CreateAsync(SampleCourse(grade: "A"));
+        CourseResponseDto created = await CreateAsync(SampleCourse(grade: "A"));
 
-        var response = await _client.PutAsJsonAsync($"api/courses/{created.Id}", SampleCourse(grade: "B"));
+        HttpResponseMessage response = await _client.PutAsJsonAsync($"api/courses/{created.Id}", SampleCourse(grade: "B"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var updated = await response.Content.ReadFromJsonAsync<CourseResponseDto>();
+        CourseResponseDto? updated = await response.Content.ReadFromJsonAsync<CourseResponseDto>();
         Assert.Equal(3.0, updated!.GradePoints);
     }
 
@@ -258,10 +258,10 @@ public class CoursesApiTests : IDisposable
     public async Task Update_KeepingItsOwnCourseCode_Returns200()
     {
         await SignInAsync();
-        var created = await CreateAsync(SampleCourse("CS201"));
+        CourseResponseDto created = await CreateAsync(SampleCourse("CS201"));
 
         // same code on the same course isn't a collision
-        var response = await _client.PutAsJsonAsync($"api/courses/{created.Id}", SampleCourse("CS201"));
+        HttpResponseMessage response = await _client.PutAsJsonAsync($"api/courses/{created.Id}", SampleCourse("CS201"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -271,9 +271,9 @@ public class CoursesApiTests : IDisposable
     {
         await SignInAsync();
         await CreateAsync(SampleCourse("CS201"));
-        var second = await CreateAsync(SampleCourse("CS202"));
+        CourseResponseDto second = await CreateAsync(SampleCourse("CS202"));
 
-        var response = await _client.PutAsJsonAsync($"api/courses/{second.Id}", SampleCourse("CS201"));
+        HttpResponseMessage response = await _client.PutAsJsonAsync($"api/courses/{second.Id}", SampleCourse("CS201"));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -283,7 +283,7 @@ public class CoursesApiTests : IDisposable
     {
         await SignInAsync();
 
-        var response = await _client.PutAsJsonAsync("api/courses/999", SampleCourse());
+        HttpResponseMessage response = await _client.PutAsJsonAsync("api/courses/999", SampleCourse());
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -294,10 +294,10 @@ public class CoursesApiTests : IDisposable
     public async Task Delete_ThenDeleteAgain_Returns204ThenNotFound()
     {
         await SignInAsync();
-        var created = await CreateAsync(SampleCourse());
+        CourseResponseDto created = await CreateAsync(SampleCourse());
 
-        var first = await _client.DeleteAsync($"api/courses/{created.Id}");
-        var second = await _client.DeleteAsync($"api/courses/{created.Id}");
+        HttpResponseMessage first = await _client.DeleteAsync($"api/courses/{created.Id}");
+        HttpResponseMessage second = await _client.DeleteAsync($"api/courses/{created.Id}");
 
         Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, second.StatusCode);

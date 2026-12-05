@@ -3,7 +3,7 @@ using GritTrack.Api.Models;
 
 namespace GritTrack.Api.Services;
 
-/// <summary>The business layer between the controller and the repository — owns the duplicate-course-code rule.</summary>
+/// <summary>The business layer between the controller and the repository. It owns the duplicate course code rule.</summary>
 public interface ICourseService
 {
     /// <summary>All courses, optionally filtered to one letter grade.</summary>

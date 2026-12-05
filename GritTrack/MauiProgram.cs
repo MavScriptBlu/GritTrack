@@ -12,10 +12,19 @@ using Microsoft.Extensions.Logging;
 
 namespace GritTrack
 {
+    /// <summary>
+    /// Where the whole app gets put together at startup: fonts, logging, and every
+    /// service and page registered so dependency injection can hand them out.
+    /// </summary>
     public static class MauiProgram
     {
+        // /* ---------- building the app ---------- */
+
+        /// <summary>Builds the app. Every platform's startup code calls this one method.</summary>
         public static MauiApp CreateMauiApp()
         {
+            // /* ---------- fonts and logging ---------- */
+
             MauiAppBuilder builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()
@@ -33,14 +42,20 @@ namespace GritTrack
 #if DEBUG
             builder.Logging.AddDebug();
 #endif
-            // no state of its own, just math - fine to share one instance
+            // /* ---------- GPA math ---------- */
+
+            // no state of its own, just math, so a fresh copy each time costs nothing
             builder.Services.AddTransient<GpaCalculatorService>();
+
+            // the what-if simulator's math, pulled out of the course list page model
+            builder.Services.AddTransient<GpaSimulatorService>();
+
+            // /* ---------- login and the API ---------- */
 
             // courses now come from the GritTrack API. the app never talks to
             // SQL Server itself: it only calls the API over HTTP.
             // BearerTokenHandler adds the login token to every request.
-            // (InMemoryCourseRepository is still in Services/ for tests, but
-            // it isn't registered here anymore)
+
             // keeps imported assignments in a file on the phone until the API can store them
             builder.Services.AddSingleton<LocalAssignmentStore>();
 
@@ -56,6 +71,8 @@ namespace GritTrack
                 .ConfigurePrimaryHttpMessageHandler(DevelopmentHttpHandler.Create)
                 .AddHttpMessageHandler<BearerTokenHandler>();
 
+            // /* ---------- offline mode ---------- */
+
             // offline mode sits in front of the API repository. the rest of the
             // app asks for ICourseRepository and gets this one, so nothing else
             // had to change. ISyncService is the same object, for the Sync button
@@ -68,6 +85,8 @@ namespace GritTrack
                 services.GetRequiredService<LocalAssignmentStore>().RemoveCourseAsync));
             builder.Services.AddSingleton<ICourseRepository>(services => services.GetRequiredService<OfflineCourseRepository>());
             builder.Services.AddSingleton<ISyncService>(services => services.GetRequiredService<OfflineCourseRepository>());
+
+            // /* ---------- photos, reminders and app-wide services ---------- */
 
             // camera + gallery, and due date reminders
             builder.Services.AddSingleton<IPhotoService, PhotoService>();
@@ -84,6 +103,8 @@ namespace GritTrack
             builder.Services.AddSingleton<INavigationService, ShellNavigationService>();
             builder.Services.AddSingleton<AppShellViewModel>();
             builder.Services.AddSingleton<AppShell>();
+
+            // /* ---------- pages and their page models ---------- */
 
             // a new ViewModel + Page each time you navigate to them
             // the course list's side services (login, sync, photos, reminders) in one bag
@@ -102,7 +123,9 @@ namespace GritTrack
             return builder.Build();
         }
 
-        // points an HttpClient at the API (the address depends on the device, see ApiSettings)
+        // /* ---------- helpers ---------- */
+
+        /// <summary>Points an HttpClient at the API (the address depends on the device, see ApiSettings).</summary>
         private static void ConfigureApiClient(HttpClient client)
         {
             client.BaseAddress = new Uri(ApiSettings.BaseAddress);

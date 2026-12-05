@@ -42,7 +42,7 @@ public class InMemoryCourseRepository : ICourseRepository
     {
         lock (_lock)
         {
-            var position = _courses.FindIndex(existing => existing.Id == course.Id);
+            int position = _courses.FindIndex(existing => existing.Id == course.Id);
             if (position < 0)
                 return Task.FromResult(false);
 

@@ -2,13 +2,18 @@ using System.Net.Http.Json;
 
 namespace GritTrack.Services.Api
 {
-    // keeps the login token in SecureStorage (the phone/PC's protected store),
-    // never in plain preferences or a file. the token is a "key card" the API
-    // gave us at login; BearerTokenHandler shows it on every request
+    /// <summary>
+    /// Keeps the login token in SecureStorage (the phone/PC's protected store), never in plain preferences or a file.
+    /// the token is a "key card" the API gave us at login; BearerTokenHandler shows it on every request.
+    /// </summary>
     public class AuthService : IAuthService
     {
+        // /* ---------- setup ---------- */
+
+        /// <summary>The name of the HttpClient used for login calls (set up in MauiProgram.cs).</summary>
         public const string HttpClientName = "GritTrackAuth";
 
+        // the names the login is saved under in secure storage
         private const string TokenKey = "grittrack_token";
         private const string ExpiresKey = "grittrack_token_expires";
         private const string UserNameKey = "grittrack_user";
@@ -22,18 +27,27 @@ namespace GritTrack.Services.Api
         private DateTime _expiresAtUtc;
         private TaskCompletionSource<bool>? _pendingLogin;
 
+        /// <summary>Dependency injection hands over the HttpClient factory (for the login call) and navigation (to open the login page).</summary>
         public AuthService(IHttpClientFactory httpClientFactory, INavigationService navigation)
         {
             _httpClientFactory = httpClientFactory;
             _navigation = navigation;
         }
 
+        // /* ---------- who's signed in ---------- */
+
+        /// <summary>Raised whenever someone signs in or out.</summary>
         public event EventHandler? SignInChanged;
 
+        /// <summary>True while there's a token that hasn't run out.</summary>
         public bool IsSignedIn => _token is not null && _expiresAtUtc > DateTime.UtcNow;
 
+        /// <summary>Who is signed in, or an empty string when nobody is.</summary>
         public string UserName { get; private set; } = string.Empty;
 
+        // /* ---------- signing in and out ---------- */
+
+        /// <summary>Loads the saved login from secure storage. an expired or missing one starts signed out.</summary>
         public async Task RestoreAsync()
         {
             try
@@ -60,8 +74,10 @@ namespace GritTrack.Services.Api
                 SignInChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>The token, or null when signed out or it ran out.</summary>
         public Task<string?> GetTokenAsync() => Task.FromResult(IsSignedIn ? _token : null);
 
+        /// <summary>Sends the login to the API and saves the token it hands back. the password is never saved.</summary>
         public async Task SignInAsync(string userName, string password)
         {
             HttpClient client = _httpClientFactory.CreateClient(HttpClientName);
@@ -104,11 +120,15 @@ namespace GritTrack.Services.Api
             SignInChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Forgets the token everywhere it was kept.</summary>
         public async Task SignOutAsync()
         {
             await ClearAsync();
         }
 
+        // /* ---------- the login page ---------- */
+
+        /// <summary>Opens the login page and waits until it calls CompleteLogin.</summary>
         public async Task<bool> RequestLoginAsync()
         {
             // a login that was left open gets cancelled, so nothing waits forever
@@ -121,12 +141,14 @@ namespace GritTrack.Services.Api
             return await pending.Task;
         }
 
+        /// <summary>Lets whoever is waiting on RequestLoginAsync know how the login went.</summary>
         public void CompleteLogin(bool signedIn)
         {
             _pendingLogin?.TrySetResult(signedIn);
             _pendingLogin = null;
         }
 
+        /// <summary>Runs a write, and if the server wants a login first, asks for one and tries the write once more.</summary>
         public async Task<T> RunWriteAsync<T>(Func<Task<T>> write)
         {
             try
@@ -145,6 +167,9 @@ namespace GritTrack.Services.Api
             }
         }
 
+        // /* ---------- helpers ---------- */
+
+        /// <summary>Wipes the token from memory and secure storage, and tells screens if someone was signed in.</summary>
         private async Task ClearAsync()
         {
             bool wasSignedIn = _token is not null;

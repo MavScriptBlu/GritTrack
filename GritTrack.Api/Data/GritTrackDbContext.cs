@@ -6,6 +6,7 @@ namespace GritTrack.Api.Data;
 /// <summary>The EF Core door into SQL Server. Only the SQL repository uses it.</summary>
 public class GritTrackDbContext : DbContext
 {
+    /// <summary>Takes the connection settings that Program.cs (or the design-time factory) sets up.</summary>
     public GritTrackDbContext(DbContextOptions<GritTrackDbContext> options) : base(options)
     {
     }
@@ -13,6 +14,7 @@ public class GritTrackDbContext : DbContext
     /// <summary>The Courses table.</summary>
     public DbSet<Course> Courses => Set<Course>();
 
+    /// <summary>Sets up the Courses table: the key, the column size limits and the unique course code.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Course>(builder =>

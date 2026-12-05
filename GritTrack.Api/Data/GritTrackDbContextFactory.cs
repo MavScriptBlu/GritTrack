@@ -9,6 +9,7 @@ namespace GritTrack.Api.Data;
 /// </summary>
 public class GritTrackDbContextFactory : IDesignTimeDbContextFactory<GritTrackDbContext>
 {
+    /// <summary>Loads .env, appsettings.json and user secrets, then builds a SQL Server DbContext for the dotnet ef tool.</summary>
     public GritTrackDbContext CreateDbContext(string[] args)
     {
         DotEnvLoader.Load(Directory.GetCurrentDirectory());

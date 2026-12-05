@@ -2,12 +2,15 @@ using GritTrack.PageModels;
 
 namespace GritTrack.Pages
 {
-    // CourseDetailPageModel receives the "Course" from Shell and handles
-    // back, edit and delete itself. the page just tells it when it's on screen
+    /// <summary>
+    /// CourseDetailPageModel gets the "Course" from Shell and handles
+    /// back, edit and delete itself. The page just tells it when it's on screen.
+    /// </summary>
     public partial class CourseDetailPage : ContentPage
     {
         private readonly CourseDetailPageModel _viewModel;
 
+        /// <summary>Builds the page and plugs in its page model.</summary>
         public CourseDetailPage(CourseDetailPageModel viewModel)
         {
             InitializeComponent();

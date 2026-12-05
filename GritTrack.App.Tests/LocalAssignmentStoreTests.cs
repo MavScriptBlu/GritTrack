@@ -282,7 +282,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task UpdateAsync_SavesThePhotoAndReminder_AndTheySurviveARestart()
     {
-        var assignment = NewAssignment("Lab 4");
+        Assignment assignment = NewAssignment("Lab 4");
         await new LocalAssignmentStore().AddAsync(7, new[] { assignment });
 
         assignment.PhotoFileName = "abc123.jpg";
@@ -291,7 +291,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
         await new LocalAssignmentStore().UpdateAsync(7, assignment);
 
         // a brand new store reads the file again, like opening the app the next day
-        var loaded = Assert.Single(await new LocalAssignmentStore().GetAsync(7));
+        Assignment loaded = Assert.Single(await new LocalAssignmentStore().GetAsync(7));
         Assert.Equal("abc123.jpg", loaded.PhotoFileName);
         Assert.True(loaded.ReminderOn);
         Assert.True(loaded.IsCompleted);
@@ -300,7 +300,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task UpdateAsync_ForAnAssignmentThatIsNotThere_ChangesNothing()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(7, new[] { NewAssignment("Lab 4") });
 
         await store.UpdateAsync(7, NewAssignment("Ghost"));
@@ -311,7 +311,7 @@ public class LocalAssignmentStoreTests : PhoneStaticsTestBase
     [Fact]
     public async Task MoveCourseAsync_CarriesAssignmentsFromTheTemporaryIdToTheRealOne()
     {
-        var store = new LocalAssignmentStore();
+        LocalAssignmentStore store = new LocalAssignmentStore();
         await store.AddAsync(-1, new[] { NewAssignment("Lab 4") }); // -1 = course made offline
 
         await store.MoveCourseAsync(-1, 42);

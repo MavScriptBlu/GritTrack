@@ -2,6 +2,7 @@ using GritTrack.Api.Data;
 using GritTrack.Api.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
@@ -15,7 +16,7 @@ public class MigrationTests
     // a context that is pointed at a server that doesn't exist. nothing here connects to it
     private static GritTrackDbContext CreateOfflineContext()
     {
-        var options = new DbContextOptionsBuilder<GritTrackDbContext>()
+        DbContextOptions<GritTrackDbContext> options = new DbContextOptionsBuilder<GritTrackDbContext>()
             .UseSqlServer("Server=127.0.0.1,1;Database=NeverConnected;User Id=sa;Password=not-used;Encrypt=true;TrustServerCertificate=true")
             .Options;
 
@@ -26,7 +27,7 @@ public class MigrationTests
     public void ModelAndSnapshot_AreInSync_SoNoMigrationIsForgotten()
     {
         // fails when someone changes Course or the DbContext but forgets "dotnet ef migrations add"
-        using var context = CreateOfflineContext();
+        using GritTrackDbContext context = CreateOfflineContext();
 
         Assert.False(context.Database.HasPendingModelChanges(),
             "The model changed but there is no migration for it. Run: dotnet ef migrations add <Name>");
@@ -35,9 +36,9 @@ public class MigrationTests
     [Fact]
     public void InitialCreate_IsTheFirstMigration()
     {
-        using var context = CreateOfflineContext();
+        using GritTrackDbContext context = CreateOfflineContext();
 
-        var migrationNames = context.Database.GetMigrations().ToList();
+        List<string> migrationNames = context.Database.GetMigrations().ToList();
 
         Assert.NotEmpty(migrationNames);
         Assert.EndsWith("_InitialCreate", migrationNames[0]);
@@ -46,8 +47,8 @@ public class MigrationTests
     [Fact]
     public void Migrations_AreAllFoundInTheApiAssembly()
     {
-        using var context = CreateOfflineContext();
-        var migrationsAssembly = context.GetService<IMigrationsAssembly>();
+        using GritTrackDbContext context = CreateOfflineContext();
+        IMigrationsAssembly migrationsAssembly = context.GetService<IMigrationsAssembly>();
 
         Assert.Same(typeof(GritTrackDbContext).Assembly, migrationsAssembly.Assembly);
         Assert.Contains(migrationsAssembly.Migrations, pair => pair.Value == typeof(InitialCreate));
@@ -56,12 +57,12 @@ public class MigrationTests
     [Fact]
     public void InitialCreate_Up_CreatesTheCoursesTableWithTheRightColumns()
     {
-        var upOperations = new InitialCreate().UpOperations;
+        IReadOnlyList<MigrationOperation> upOperations = new InitialCreate().UpOperations;
 
-        var createTable = Assert.Single(upOperations.OfType<CreateTableOperation>());
+        CreateTableOperation createTable = Assert.Single(upOperations.OfType<CreateTableOperation>());
         Assert.Equal("Courses", createTable.Name);
 
-        var columnNames = createTable.Columns.Select(column => column.Name).ToList();
+        List<string> columnNames = createTable.Columns.Select(column => column.Name).ToList();
         Assert.Equal(
             new[] { "Id", "Name", "CourseCode", "Instructor", "Credits", "CurrentGrade", "GradePoints", "CreatedAt" },
             columnNames);
@@ -70,7 +71,7 @@ public class MigrationTests
     [Fact]
     public void InitialCreate_Up_UsesTheSameLimitsAsTheRequestRules()
     {
-        var createTable = Assert.Single(new InitialCreate().UpOperations.OfType<CreateTableOperation>());
+        CreateTableOperation createTable = Assert.Single(new InitialCreate().UpOperations.OfType<CreateTableOperation>());
         AddColumnOperation Column(string name) => createTable.Columns.Single(column => column.Name == name);
 
         Assert.Equal(100, Column("Name").MaxLength);
@@ -88,19 +89,19 @@ public class MigrationTests
     [Fact]
     public void InitialCreate_Up_MakesIdTheIdentityPrimaryKey()
     {
-        var createTable = Assert.Single(new InitialCreate().UpOperations.OfType<CreateTableOperation>());
+        CreateTableOperation createTable = Assert.Single(new InitialCreate().UpOperations.OfType<CreateTableOperation>());
 
         Assert.Equal("PK_Courses", createTable.PrimaryKey?.Name);
         Assert.Equal(new[] { "Id" }, createTable.PrimaryKey?.Columns);
 
-        var idColumn = createTable.Columns.Single(column => column.Name == "Id");
+        AddColumnOperation idColumn = createTable.Columns.Single(column => column.Name == "Id");
         Assert.Contains(idColumn.GetAnnotations(), annotation => annotation.Name == "SqlServer:Identity");
     }
 
     [Fact]
     public void InitialCreate_Up_AddsAUniqueIndexOnCourseCode()
     {
-        var index = Assert.Single(new InitialCreate().UpOperations.OfType<CreateIndexOperation>());
+        CreateIndexOperation index = Assert.Single(new InitialCreate().UpOperations.OfType<CreateIndexOperation>());
 
         Assert.Equal("IX_Courses_CourseCode", index.Name);
         Assert.Equal("Courses", index.Table);
@@ -111,7 +112,7 @@ public class MigrationTests
     [Fact]
     public void InitialCreate_Down_DropsTheCoursesTable()
     {
-        var drop = Assert.Single(new InitialCreate().DownOperations.OfType<DropTableOperation>());
+        DropTableOperation drop = Assert.Single(new InitialCreate().DownOperations.OfType<DropTableOperation>());
 
         Assert.Equal("Courses", drop.Name);
     }
@@ -119,10 +120,10 @@ public class MigrationTests
     [Fact]
     public void Model_CourseCodeIndexIsUnique_AndLimitsMatchTheMigration()
     {
-        using var context = CreateOfflineContext();
-        var courseType = context.Model.FindEntityType(typeof(GritTrack.Api.Models.Course))!;
+        using GritTrackDbContext context = CreateOfflineContext();
+        IEntityType courseType = context.Model.FindEntityType(typeof(GritTrack.Api.Models.Course))!;
 
-        var codeIndex = Assert.Single(courseType.GetIndexes());
+        IIndex codeIndex = Assert.Single(courseType.GetIndexes());
         Assert.True(codeIndex.IsUnique);
         Assert.Equal("CourseCode", Assert.Single(codeIndex.Properties).Name);
 
@@ -135,11 +136,11 @@ public class MigrationTests
     public void DesignTimeFactory_BuildsAContext_WhenThePasswordIsAvailable()
     {
         // this is what "dotnet ef" uses, so the migrations command line tools need it to work
-        var previous = Environment.GetEnvironmentVariable("MSSQL_SA_PASSWORD");
+        string? previous = Environment.GetEnvironmentVariable("MSSQL_SA_PASSWORD");
         Environment.SetEnvironmentVariable("MSSQL_SA_PASSWORD", "test-only-Password-123");
         try
         {
-            using var context = new GritTrackDbContextFactory().CreateDbContext(Array.Empty<string>());
+            using GritTrackDbContext context = new GritTrackDbContextFactory().CreateDbContext(Array.Empty<string>());
 
             Assert.True(context.Database.IsSqlServer());
         }

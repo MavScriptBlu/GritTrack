@@ -1,0 +1,21 @@
+# /* ---------- GritTrack editor rules ---------- */
+# Visual Studio and VS Code read this file, so the house rules show up right in the editor.
+# WHY: "no var, write the real type" was only written down in AGENTS.md. now the editor nags too.
+
+root = true
+
+# /* ---------- C# ---------- */
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# never var. the real type goes on the left every time, even when it's obvious
+csharp_style_var_for_built_in_types = false:warning
+csharp_style_var_when_type_is_apparent = false:warning
+csharp_style_var_elsewhere = false:warning
+dotnet_diagnostic.IDE0008.severity = warning
+
+# EF Core writes these on its own, so leave them how the tool made them
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_diagnostic.IDE0008.severity = none
