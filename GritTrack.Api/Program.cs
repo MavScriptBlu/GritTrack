@@ -13,8 +13,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
+// /* ---------- secrets first ---------- */
+
 // grab SQL password from .env before anything else runs - it's gitignored so we're safe
 DotEnvLoader.Load(Directory.GetCurrentDirectory());
+
+// /* ---------- controllers and API docs ---------- */
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +32,8 @@ builder.Services.AddControllers(options =>
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 
+// /* ---------- where courses live (JSON or SQL Server) ---------- */
+
 // pick your poison: JSON file for local dev, SQL Server for real deployments
 // service layer doesn't care which one - it just sees ICourseRepository
 string dataSource = builder.Configuration["DataSource"] ?? DataSources.Json;
@@ -40,8 +46,7 @@ switch (dataSource)
 
     case DataSources.SqlServer:
         // scoped on purpose: AddDbContext is scoped, so the repo using it has to be too.
-        // singleton here = captive dependency (one DbContext stuck forever, not thread-safe).
-        // json repo is the opposite, see docs/singleton-vs-scoped.md
+        // a singleton here would trap one DbContext forever, and it can't handle two requests at once (docs/singleton-vs-scoped.md)
         builder.Services.AddDbContext<GritTrackDbContext>(options =>
             options.UseSqlServer(SqlConnectionStringFactory.Build(builder.Configuration)));
         builder.Services.AddScoped<ICourseRepository, SqlCourseRepository>();
@@ -52,7 +57,11 @@ switch (dataSource)
             $"DataSource '{dataSource}' is invalid. Use '{DataSources.Json}' or '{DataSources.SqlServer}'.");
 }
 
+// /* ---------- business layer ---------- */
+
 builder.Services.AddScoped<ICourseService, CourseService>();
+
+// /* ---------- login and auth ---------- */
 
 // auth toggle: off = anyone can write (good for testing), on = need a token
 // GETs are always public because grades aren't sensitive data (yet?)
@@ -92,11 +101,15 @@ else
         .AddPolicy(AuthPolicies.WriteAccess, policy => policy.RequireAssertion(_ => true));
 }
 
+// /* ---------- build the app ---------- */
+
 WebApplication app = builder.Build();
 
 // auto-migrate on startup - no manual EF commands needed
 if (dataSource == DataSources.SqlServer)
     await ApplyMigrationsAsync(app);
+
+// /* ---------- request pipeline ---------- */
 
 // global exception handler - no try/catch spam in every action
 app.UseExceptionHandler();
@@ -115,11 +128,15 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// /* ---------- startup log and run ---------- */
+
 // log what mode we're running in - helps debug "why did this fail" issues
 app.Logger.LogInformation("Data source: {DataSource}", dataSource);
 app.Logger.LogInformation("Auth: {AuthState}", authOptions.Enabled ? "ON" : "OFF");
 
 app.Run();
+
+// /* ---------- helper functions ---------- */
 
 // yells at you if auth is on but you forgot to set the secrets
 // use: dotnet user-secrets set "Auth:SigningKey" "something-long-and-random"

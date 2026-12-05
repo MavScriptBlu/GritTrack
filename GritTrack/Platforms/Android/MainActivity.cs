@@ -4,6 +4,7 @@ using Android.OS;
 
 namespace GritTrack
 {
+    /// <summary>Android startup boilerplate: the main screen Android opens when you tap the app icon.</summary>
     [Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
     public class MainActivity : MauiAppCompatActivity
     {

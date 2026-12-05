@@ -3,14 +3,24 @@ using GritTrack.Models;
 
 namespace GritTrack.Services
 {
-    /// <summary>Persists assignments locally until the API supports them.</summary>
+    /// <summary>
+    /// Keeps assignments in a JSON file on the phone until the API can store them.
+    /// one course ID maps to that course's list of assignments.
+    /// </summary>
     public class LocalAssignmentStore
     {
+        // /* ---------- setup ---------- */
+
+        // only one read or write at a time, so two saves can't step on each other
         private readonly SemaphoreSlim _gate = new(1, 1);
         private Dictionary<int, List<Assignment>>? _assignmentsByCourseId;
 
+        /// <summary>Where the assignments file lives in the app's own folder.</summary>
         private static string FilePath => Path.Combine(FileSystem.AppDataDirectory, "local-assignments.json");
 
+        // /* ---------- reading ---------- */
+
+        /// <summary>One course's assignments (an empty list if it has none yet).</summary>
         public async Task<List<Assignment>> GetAsync(int courseId)
         {
             await _gate.WaitAsync();
@@ -31,6 +41,9 @@ namespace GritTrack.Services
             }
         }
 
+        // /* ---------- saving ---------- */
+
+        /// <summary>Adds assignments to a course, skipping duplicates (see AssignmentDuplicateRule).</summary>
         public async Task<AssignmentImportResult> AddAsync(int courseId, IEnumerable<Assignment> assignments)
         {
             await _gate.WaitAsync();
@@ -59,7 +72,7 @@ namespace GritTrack.Services
             }
         }
 
-        // saves changes to one assignment (photo, reminder, done or not)
+        /// <summary>Saves changes to one assignment (photo, reminder, done or not).</summary>
         public async Task UpdateAsync(int courseId, Assignment assignment)
         {
             await _gate.WaitAsync();
@@ -82,8 +95,10 @@ namespace GritTrack.Services
             }
         }
 
-        // a course made offline gets a real ID when it syncs. this moves its
-        // assignments from the temporary ID to the real one
+        /// <summary>
+        /// A course made offline gets a real ID when it syncs. this moves its
+        /// assignments from the temporary ID to the real one.
+        /// </summary>
         public async Task MoveCourseAsync(int fromCourseId, int toCourseId)
         {
             await _gate.WaitAsync();
@@ -102,6 +117,7 @@ namespace GritTrack.Services
             }
         }
 
+        /// <summary>Drops every assignment for a course that got deleted.</summary>
         public async Task RemoveCourseAsync(int courseId)
         {
             await _gate.WaitAsync();
@@ -117,6 +133,9 @@ namespace GritTrack.Services
             }
         }
 
+        // /* ---------- the file ---------- */
+
+        /// <summary>Reads the file once and keeps it in memory after that. a missing or broken file starts empty.</summary>
         private async Task<Dictionary<int, List<Assignment>>> LoadAsync()
         {
             if (_assignmentsByCourseId is not null)
@@ -138,6 +157,7 @@ namespace GritTrack.Services
             return _assignmentsByCourseId ??= new Dictionary<int, List<Assignment>>();
         }
 
+        /// <summary>Writes every course's assignments back to the file.</summary>
         private static async Task WriteAsync(Dictionary<int, List<Assignment>> all)
         {
             string json = JsonSerializer.Serialize(all);

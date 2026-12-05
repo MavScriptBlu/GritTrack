@@ -1,18 +1,32 @@
-// ============================================================================
-// Course model - what gets stored in the database
-// Id and CreatedAt are server-controlled, clients can't touch them
-// ============================================================================
-
 namespace GritTrack.Api.Models;
 
+/// <summary>
+/// What gets stored in the database (or the JSON file).
+/// Id and CreatedAt are server-controlled, clients can't touch them.
+/// </summary>
 public class Course
 {
-    public int Id { get; set; }                            // auto-generated
-    public string Name { get; set; } = string.Empty;       // "Data Structures"
-    public string CourseCode { get; set; } = string.Empty; // "CS201" - must be unique
-    public string? Instructor { get; set; }                // optional
-    public double Credits { get; set; }                    // typically 1-4
-    public string CurrentGrade { get; set; } = string.Empty; // A, B+, C-, etc
-    public double GradePoints { get; set; }                // calculated from grade
-    public DateTime CreatedAt { get; set; }                // server timestamp
+    /// <summary>Auto-generated when the course is first saved.</summary>
+    public int Id { get; set; }
+
+    /// <summary>The course name, like "Data Structures".</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The course code, like "CS201". Must be unique.</summary>
+    public string CourseCode { get; set; } = string.Empty;
+
+    /// <summary>Who teaches it. Optional.</summary>
+    public string? Instructor { get; set; }
+
+    /// <summary>How many credits it's worth, typically 1 to 4.</summary>
+    public double Credits { get; set; }
+
+    /// <summary>The letter grade right now: A, B+, C-, and so on.</summary>
+    public string CurrentGrade { get; set; } = string.Empty;
+
+    /// <summary>GPA points calculated from the grade.</summary>
+    public double GradePoints { get; set; }
+
+    /// <summary>Server timestamp (UTC) from when the course was created.</summary>
+    public DateTime CreatedAt { get; set; }
 }

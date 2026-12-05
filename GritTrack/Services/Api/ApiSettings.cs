@@ -1,8 +1,9 @@
 namespace GritTrack.Services.Api
 {
-    // where the GritTrack API lives. the app only ever talks to this address,
-    // never to SQL Server directly.
-    //
+    /// <summary>
+    /// Where the GritTrack API lives. the app only ever talks to this address,
+    /// never to SQL Server directly.
+    /// </summary>
     // local web services need a different address on each kind of device
     // (Microsoft Learn: "Connect to local web services from Android emulators
     // and iOS simulators"):
@@ -15,12 +16,13 @@ namespace GritTrack.Services.Api
         // the https port from GritTrack.Api/Properties/launchSettings.json
         private const int ApiPort = 5227;
 
+        /// <summary>The API's address for this device: 10.0.2.2 on the Android emulator, localhost everywhere else.</summary>
         public static string BaseAddress =>
             DeviceInfo.Platform == DevicePlatform.Android
                 ? $"https://10.0.2.2:{ApiPort}/"
                 : $"https://localhost:{ApiPort}/";
 
-        // how long to wait on the server before giving up and showing "try again"
+        /// <summary>How long to wait on the server before giving up and showing "try again".</summary>
         public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
     }
 }

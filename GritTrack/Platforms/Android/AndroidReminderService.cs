@@ -5,10 +5,13 @@ using Plugin.LocalNotification.Core.Models;
 
 namespace GritTrack.Platforms.Android
 {
-    // real phone notifications, through the Plugin.LocalNotification package.
-    // ReminderPlanner decides when and what, this class only talks to Android
+    /// <summary>
+    /// Real phone notifications, through the Plugin.LocalNotification package.
+    /// ReminderPlanner decides when and what, this class only talks to Android.
+    /// </summary>
     public class AndroidReminderService : IReminderService
     {
+        /// <summary>Sets a phone reminder for an assignment, asking for permission first if needed. Always says back how it went.</summary>
         public async Task<ReminderResult> ScheduleAsync(Assignment assignment, string courseCode)
         {
             DateTime? remindAt = ReminderPlanner.GetReminderTime(assignment, DateTime.Now);
@@ -41,6 +44,7 @@ namespace GritTrack.Platforms.Android
             }
         }
 
+        /// <summary>Takes the reminder for this assignment off the phone, if there is one.</summary>
         public void Cancel(Assignment assignment)
         {
             try

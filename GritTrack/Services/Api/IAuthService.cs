@@ -1,39 +1,45 @@
 namespace GritTrack.Services.Api
 {
-    // everything about being logged in. PageModels use this instead of
-    // touching tokens, storage or the login page themselves
+    /// <summary>
+    /// Everything about being logged in. PageModels use this instead of
+    /// touching tokens, storage or the login page themselves.
+    /// </summary>
     public interface IAuthService
     {
-        // true while there's a token that hasn't run out
+        /// <summary>True while there's a token that hasn't run out.</summary>
         bool IsSignedIn { get; }
 
-        // who is signed in, or an empty string when nobody is
+        /// <summary>Who is signed in, or an empty string when nobody is.</summary>
         string UserName { get; }
 
-        // raised whenever someone signs in or out, so screens can update
+        /// <summary>Raised whenever someone signs in or out, so screens can update.</summary>
         event EventHandler? SignInChanged;
 
-        // loads a saved login from secure storage. call once at startup
+        /// <summary>Loads a saved login from secure storage. call once at startup.</summary>
         Task RestoreAsync();
 
-        // the token to send with writes, or null when signed out or expired
+        /// <summary>The token to send with writes, or null when signed out or expired.</summary>
         Task<string?> GetTokenAsync();
 
-        // asks the API to log in. throws ApiValidationException for a wrong
-        // user name or password, ApiRequestException if the server can't be reached
+        /// <summary>
+        /// Asks the API to log in. throws ApiValidationException for a wrong
+        /// user name or password, ApiRequestException if the server can't be reached.
+        /// </summary>
         Task SignInAsync(string userName, string password);
 
+        /// <summary>Forgets the saved login and signs out.</summary>
         Task SignOutAsync();
 
-        // opens the login page and waits. true = signed in, false = they backed out
+        /// <summary>Opens the login page and waits. true = signed in, false = they backed out.</summary>
         Task<bool> RequestLoginAsync();
 
-        // the login page calls this when it is done, so the waiting write can go on
+        /// <summary>The login page calls this when it is done, so the waiting write can go on.</summary>
         void CompleteLogin(bool signedIn);
 
-        // runs a write. if the server says "log in first" it opens the login
-        // page, and once they sign in, runs the same write again. so a
-        // logged-out save just continues after login
+        /// <summary>
+        /// Runs a write. if the server says "log in first" it opens the login page, and once
+        /// they sign in, runs the same write again. so a logged-out save just continues after login.
+        /// </summary>
         Task<T> RunWriteAsync<T>(Func<Task<T>> write);
     }
 }

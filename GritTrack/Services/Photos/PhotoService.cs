@@ -1,10 +1,16 @@
 namespace GritTrack.Services.Photos
 {
-    // the real camera + gallery, through MAUI's MediaPicker
+    /// <summary>The real camera + gallery, through MAUI's MediaPicker.</summary>
     public class PhotoService : IPhotoService
     {
+        // /* ---------- setup ---------- */
+
+        /// <summary>The app's own folder where saved assignment photos live.</summary>
         private static string PhotoFolder => Path.Combine(FileSystem.AppDataDirectory, "assignment-photos");
 
+        // /* ---------- getting a photo ---------- */
+
+        /// <summary>Checks for a camera, asks for permission if needed, then takes the shot and keeps a copy.</summary>
         public async Task<PhotoResult> TakePhotoAsync()
         {
             if (!MediaPicker.Default.IsCaptureSupported)
@@ -37,6 +43,7 @@ namespace GritTrack.Services.Photos
             }
         }
 
+        /// <summary>Lets them pick one photo from the gallery and keeps a copy.</summary>
         public async Task<PhotoResult> PickFromGalleryAsync()
         {
             try
@@ -54,8 +61,12 @@ namespace GritTrack.Services.Photos
             }
         }
 
+        // /* ---------- saved photos ---------- */
+
+        /// <summary>Full path to a saved photo inside the app's photo folder.</summary>
         public string GetFullPath(string fileName) => Path.Combine(PhotoFolder, fileName);
 
+        /// <summary>Deletes a saved photo. a blank name or a missing file is fine.</summary>
         public void Delete(string? fileName)
         {
             if (string.IsNullOrEmpty(fileName))
@@ -71,8 +82,10 @@ namespace GritTrack.Services.Photos
             }
         }
 
-        // the picker hands back a temporary file that can vanish, so the app
-        // keeps its own copy under a new name
+        /// <summary>
+        /// The picker hands back a temporary file that can vanish, so the app
+        /// keeps its own copy under a new name.
+        /// </summary>
         private async Task<PhotoResult> KeepCopyAsync(FileResult? photo)
         {
             if (photo is null)

@@ -3,6 +3,8 @@ using GritTrack.Services.Reminders;
 
 namespace GritTrack.App.Tests;
 
+// when the "homework due" reminder fires: 9 AM the day before, or the due day if that's already gone,
+// never for overdue or finished work. also checks the reminder's title and message wording
 public class ReminderPlannerTests
 {
     private static readonly DateTime Now = new(2026, 11, 10, 14, 0, 0); // a Tuesday, 2 PM

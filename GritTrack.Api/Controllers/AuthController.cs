@@ -16,6 +16,7 @@ public class AuthController : ControllerBase
 
     private readonly ILogger<AuthController> _logger;
 
+    /// <summary>Gets the token service, the auth settings and a logger handed in by the app.</summary>
     public AuthController(IJwtTokenService tokenService, IOptions<AuthOptions> options, ILogger<AuthController> logger)
     {
         _tokenService = tokenService;

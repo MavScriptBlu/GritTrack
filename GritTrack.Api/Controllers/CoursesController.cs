@@ -1,8 +1,3 @@
-// ============================================================================
-// CoursesController - CRUD for courses, the bread and butter of GritTrack
-// thin controller pattern: just maps HTTP to service calls, nothing fancy
-// ============================================================================
-
 using GritTrack.Api.Configuration;
 using GritTrack.Api.DTOs;
 using GritTrack.Api.Models;
@@ -12,18 +7,27 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GritTrack.Api.Controllers;
 
+/// <summary>
+/// Create, read, update and delete for courses, the bread and butter of GritTrack.
+/// Thin controller pattern: just maps HTTP to service calls, nothing fancy.
+/// </summary>
 [ApiController]
 [Route("api/courses")]
 public class CoursesController : ControllerBase
 {
+    // /* ---------- setup ---------- */
+
     private readonly ICourseService _service;
 
+    /// <summary>Gets the course service handed in by the app. All the real rules live there.</summary>
     public CoursesController(ICourseService service)
     {
         _service = service;
     }
 
-    // GET /api/courses or GET /api/courses?grade=A - filter is optional
+    // /* ---------- reads (always public) ---------- */
+
+    /// <summary>GET /api/courses or GET /api/courses?grade=A. The filter is optional.</summary>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<CourseResponseDto>>> GetAll(
@@ -33,7 +37,7 @@ public class CoursesController : ControllerBase
         return Ok(courses.Select(ToResponseDto));
     }
 
-    // GET /api/courses/42 - fetch one course by id
+    /// <summary>GET /api/courses/42. Fetch one course by id, 404 if it's not there.</summary>
     [HttpGet("{id:int}", Name = nameof(GetById))]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -43,7 +47,9 @@ public class CoursesController : ControllerBase
         return course is null ? NotFound() : Ok(ToResponseDto(course));
     }
 
-    // POST /api/courses - create a new course, 409 if course code already exists
+    // /* ---------- writes (need the WriteAccess policy) ---------- */
+
+    /// <summary>POST /api/courses. Create a new course, 409 if the course code already exists.</summary>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -63,7 +69,7 @@ public class CoursesController : ControllerBase
         };
     }
 
-    // PUT /api/courses/42 - update existing course, 404 if gone, 409 if code collision
+    /// <summary>PUT /api/courses/42. Update an existing course, 404 if it's gone, 409 if the code is taken by another course.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -85,7 +91,7 @@ public class CoursesController : ControllerBase
         };
     }
 
-    // DELETE /api/courses/42 - bye bye course
+    /// <summary>DELETE /api/courses/42. Bye bye course. 204 when it's gone, 404 if it was never there.</summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -97,13 +103,15 @@ public class CoursesController : ControllerBase
         return deleted ? NoContent() : NotFound();
     }
 
-    // 409 response - someone already has this course code
+    // /* ---------- helpers ---------- */
+
+    /// <summary>The 409 response: someone already has this course code.</summary>
     private ObjectResult DuplicateCourseCodeProblem(string courseCode) => Problem(
         statusCode: StatusCodes.Status409Conflict,
         title: "Duplicate course code",
         detail: $"A course with code '{courseCode}' already exists.");
 
-    // map internal model to what the client sees - keeps the DB shape private
+    /// <summary>Maps the internal model to what the client sees. Keeps the database shape private.</summary>
     private static CourseResponseDto ToResponseDto(Course course) => new()
     {
         Id = course.Id,

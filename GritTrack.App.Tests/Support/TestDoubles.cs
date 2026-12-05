@@ -9,12 +9,19 @@ namespace GritTrack.App.Tests.Support;
 // the pretend phone: a secure storage that lives in a dictionary and can be told to break
 public sealed class FakeSecureStorage : ISecureStorage
 {
+    /// <summary>Everything "saved" to the pretend phone. Tests read this to see what got stored.</summary>
     public Dictionary<string, string> Values { get; } = new();
 
+    /// <summary>Flip on to make reads blow up, like a locked phone.</summary>
     public bool ThrowOnRead { get; set; }
+
+    /// <summary>Flip on to make saves blow up.</summary>
     public bool ThrowOnWrite { get; set; }
+
+    /// <summary>Flip on to make deletes blow up.</summary>
     public bool ThrowOnRemove { get; set; }
 
+    /// <summary>Hands back the saved value, or null if there isn't one.</summary>
     public Task<string?> GetAsync(string key)
     {
         if (ThrowOnRead)
@@ -23,6 +30,7 @@ public sealed class FakeSecureStorage : ISecureStorage
         return Task.FromResult(Values.TryGetValue(key, out string? value) ? value : null);
     }
 
+    /// <summary>Saves the value in the dictionary.</summary>
     public Task SetAsync(string key, string value)
     {
         if (ThrowOnWrite)
@@ -32,6 +40,7 @@ public sealed class FakeSecureStorage : ISecureStorage
         return Task.CompletedTask;
     }
 
+    /// <summary>Deletes the value. True if there was something to delete.</summary>
     public bool Remove(string key)
     {
         if (ThrowOnRemove)
@@ -44,7 +53,10 @@ public sealed class FakeSecureStorage : ISecureStorage
 // what the app sent over the wire, saved so a test can look at it afterwards
 public sealed record RecordedRequest(HttpMethod Method, Uri? Uri, string? Authorization, string Body)
 {
+    /// <summary>Just the path, like /api/courses.</summary>
     public string Path => Uri?.AbsolutePath ?? string.Empty;
+
+    /// <summary>The path plus any ?query on the end.</summary>
     public string PathAndQuery => Uri?.PathAndQuery ?? string.Empty;
 }
 
@@ -53,11 +65,13 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
 {
     private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;
 
+    /// <summary>Takes the function that decides what to answer for each request.</summary>
     public StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> responder)
     {
         _responder = responder;
     }
 
+    /// <summary>Every request the app sent, in order.</summary>
     public List<RecordedRequest> Requests { get; } = new();
 
     // always answer the same thing
@@ -68,6 +82,7 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
     public static StubHttpMessageHandler Throwing(Exception exception)
         => new(_ => throw exception);
 
+    /// <summary>Builds a response with that status and, if given, a JSON body.</summary>
     public static HttpResponseMessage JsonResponse(HttpStatusCode statusCode, string? json = null)
     {
         HttpResponseMessage response = new HttpResponseMessage(statusCode);
@@ -76,6 +91,7 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
         return response;
     }
 
+    /// <summary>Writes the request down, then answers it with the responder.</summary>
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         // read the body now, before anything disposes the request
@@ -89,6 +105,7 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
 // the API address the app would use. real code adds the path to it
 public static class TestApi
 {
+    /// <summary>A client pointed at the test API address that goes through the given handler.</summary>
     public static HttpClient CreateClient(HttpMessageHandler handler) => new(handler, disposeHandler: false)
     {
         BaseAddress = new Uri("https://localhost:5227/")
@@ -100,13 +117,16 @@ public sealed class StubHttpClientFactory : IHttpClientFactory
 {
     private readonly HttpMessageHandler _handler;
 
+    /// <summary>Takes the stub every client should go through.</summary>
     public StubHttpClientFactory(HttpMessageHandler handler)
     {
         _handler = handler;
     }
 
+    /// <summary>Every client name the app asked for, in order.</summary>
     public List<string> RequestedNames { get; } = new();
 
+    /// <summary>Writes the name down and hands back a client wired to the stub.</summary>
     public HttpClient CreateClient(string name)
     {
         RequestedNames.Add(name);
@@ -117,11 +137,13 @@ public sealed class StubHttpClientFactory : IHttpClientFactory
 // the pretend Shell. remembers where the app tried to go, and can act like the login page when it gets there
 public sealed class FakeNavigationService : INavigationService
 {
+    /// <summary>Every route the app tried to go to, in order.</summary>
     public List<string> Routes { get; } = new();
 
     // runs when the app navigates. a test uses it to play the part of the login page
     public Action<string>? WhenNavigated { get; set; }
 
+    /// <summary>Writes the route down and runs WhenNavigated, if a test set one.</summary>
     public Task GoToAsync(string route, IDictionary<string, object>? parameters = null)
     {
         Routes.Add(route);
@@ -129,28 +151,37 @@ public sealed class FakeNavigationService : INavigationService
         return Task.CompletedTask;
     }
 
+    /// <summary>Does nothing. No pop ups in tests.</summary>
     public Task ShowAlertAsync(string title, string message) => Task.CompletedTask;
 }
 
 // the smallest possible IAuthService, for tests of things that only need a token
 public sealed class FakeAuthService : IAuthService
 {
+    /// <summary>The token to hand out. Null means signed out.</summary>
     public string? Token { get; set; }
+
+    /// <summary>How many times something asked for the token.</summary>
     public int TokenRequestCount { get; private set; }
 
+    /// <summary>Signed in whenever there's a token.</summary>
     public bool IsSignedIn => Token is not null;
+
+    /// <summary>Always empty. Nothing that uses this fake cares about the name.</summary>
     public string UserName => string.Empty;
 
 #pragma warning disable CS0067 // never raised, the interface just asks for it
     public event EventHandler? SignInChanged;
 #pragma warning restore CS0067
 
+    /// <summary>Counts the ask and hands back Token.</summary>
     public Task<string?> GetTokenAsync()
     {
         TokenRequestCount++;
         return Task.FromResult(Token);
     }
 
+    // the rest do nothing on purpose: these tests only care about the token
     public Task RestoreAsync() => Task.CompletedTask;
     public Task SignInAsync(string userName, string password) => Task.CompletedTask;
     public Task SignOutAsync() => Task.CompletedTask;
@@ -164,6 +195,7 @@ public sealed class FakeAuthService : IAuthService
 [Collection("MauiStatics")]
 public abstract class PhoneStaticsTestBase : IDisposable
 {
+    /// <summary>Swaps in a fresh fake storage and a brand new empty app data folder.</summary>
     protected PhoneStaticsTestBase()
     {
         SecureStorageFake = new FakeSecureStorage();
@@ -174,12 +206,16 @@ public abstract class PhoneStaticsTestBase : IDisposable
         FileSystem.AppDataDirectory = AppDataFolder;
     }
 
+    /// <summary>The fake storage this test is using, so it can peek inside or make it break.</summary>
     protected FakeSecureStorage SecureStorageFake { get; }
 
+    /// <summary>This test's own throwaway app data folder.</summary>
     protected string AppDataFolder { get; }
 
+    /// <summary>Where the app keeps the phone-only assignments file.</summary>
     protected string AssignmentFilePath => Path.Combine(AppDataFolder, "local-assignments.json");
 
+    /// <summary>Deletes the throwaway folder when the test is done.</summary>
     public void Dispose()
     {
         if (Directory.Exists(AppDataFolder))

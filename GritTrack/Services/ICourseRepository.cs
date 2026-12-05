@@ -9,24 +9,34 @@ namespace GritTrack.Services
     /// </summary>
     public interface ICourseRepository
     {
+        /// <summary>Loads every course.</summary>
         Task<List<Course>> GetCoursesAsync();
 
-        // adds a new course (ID 0), or updates one if the ID already exists.
-        // gives back the course as stored, because the backend picks the real ID
+        /// <summary>
+        /// Adds a new course (ID 0), or updates one if the ID already exists.
+        /// gives back the course as stored, because the backend picks the real ID.
+        /// </summary>
         Task<Course> SaveCourseAsync(Course course);
 
+        /// <summary>Deletes the course with this ID.</summary>
         Task DeleteCourseAsync(int courseId);
 
-        // assignments for one course. the API can't store these yet, so the
-        // real repository keeps them on the phone (see LocalAssignmentStore)
+        /// <summary>
+        /// Assignments for one course. the API can't store these yet, so the
+        /// real repository keeps them on the phone (see LocalAssignmentStore).
+        /// </summary>
         Task<List<Assignment>> GetAssignmentsLocalAsync(int courseId);
 
-        // adds assignments to a course. stamps CourseID on each one. skips ones
-        // the course already has (same title + due day), and says how many
+        /// <summary>
+        /// Adds assignments to a course and stamps CourseID on each one. skips ones
+        /// the course already has (same title + due day), and says how many.
+        /// </summary>
         Task<AssignmentImportResult> SaveAssignmentsLocalAsync(int courseId, IEnumerable<Assignment> assignments);
 
-        // saves changes to one assignment that's already on a course
-        // (photo, reminder, done or not). matched by the assignment's ID
+        /// <summary>
+        /// Saves changes to one assignment that's already on a course
+        /// (photo, reminder, done or not). matched by the assignment's ID.
+        /// </summary>
         Task UpdateAssignmentLocalAsync(int courseId, Assignment assignment);
     }
 }

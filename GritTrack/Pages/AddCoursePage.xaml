@@ -21,7 +21,7 @@
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="14">
 
-            <!-- DYNAMIC resource — see CourseListPage.xaml's heading comment -->
+            <!-- DYNAMIC resource, see CourseListPage.xaml's heading comment -->
             <Label Text="{Binding Title}"
                    FontFamily="KalamBold"
                    FontSize="28"
@@ -69,7 +69,7 @@
                         <VerticalStackLayout Grid.Column="1" Spacing="4">
                             <Label Text="Grade (optional)" FontFamily="ArchitectsDaughter" FontSize="12" TextColor="#b8b4a8" />
 
-                            <!-- stands in for the old Picker — looks like the
+                            <!-- stands in for the old Picker, looks like the
                                  Entry fields next to it, but tapping it opens
                                  our own styled card below instead of the OS's
                                  gray popup list -->
@@ -123,7 +123,7 @@
         </VerticalStackLayout>
     </ScrollView>
 
-        <!-- ===== styled grade picker — stands in for the OS Picker popup =====
+        <!-- ===== styled grade picker, stands in for the OS Picker popup =====
              same shared BluOSBottomSheet control as the delete confirm
              cards. we just hand it different content: a wrap of grade
              pill buttons instead of confirm/cancel buttons -->
