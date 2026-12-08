@@ -98,7 +98,7 @@ public class CourseService : ICourseService
         if (existing is null)
             return (SaveCourseOutcome.NotFound, null);
 
-        // can keep your own code, but can't steal someone else's
+        // a course can keep its own code, but can't take another course's
         Course? codeOwner = await _repository.GetByCourseCodeAsync(request.CourseCode.Trim(), cancellationToken);
         if (codeOwner is not null && codeOwner.Id != id)
             return (SaveCourseOutcome.DuplicateCourseCode, null);

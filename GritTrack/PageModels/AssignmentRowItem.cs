@@ -62,7 +62,7 @@ namespace GritTrack.PageModels
         /// <summary>True when a due date reminder is set.</summary>
         public bool ReminderOn => Assignment.ReminderOn;
 
-        /// <summary>The reminder button's words, so you can tell if it's on before you tap it.</summary>
+        /// <summary>The reminder button's words, so it's clear if it's on before tapping.</summary>
         public string ReminderButtonText => Assignment.ReminderOn ? "Reminder Is On (tap to turn off)" : "Remind Me Before It's Due";
 
         /// <summary>The done button's words, flipping between "Mark Done" and "Mark Not Done".</summary>

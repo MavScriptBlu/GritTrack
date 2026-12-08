@@ -1,8 +1,15 @@
 # Changelog
 
+## 2026-12-08 (tidy)
+
+### Changed
+
+- Comment wording tidy across the app, the API and the tests.
+- The GritTrack part of `.gitignore` is shorter: plain labels on each group.
+
 ## 2026-12-05 (code cleanup and docs)
 
-No new features and nothing you can see in the app changed. This one is all about the code being easier to read and the docs matching it.
+No new features and nothing changed on screen. This one is all about the code being easier to read and the docs matching it.
 
 ### Added
 

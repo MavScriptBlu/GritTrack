@@ -150,7 +150,7 @@
                                 StrokeShape="RoundRectangle 8"
                                 Padding="8"
                                 BackgroundColor="#060606">
-                            <!-- MinimumHeightRequest + AutoSize lets the box grow as you paste.
+                            <!-- MinimumHeightRequest + AutoSize lets the box grow while pasting.
                                  a fixed HeightRequest would turn the auto growing off -->
                             <Editor Text="{Binding SyllabusRawText}"
                                     SemanticProperties.Description="Syllabus assignments, one per line"

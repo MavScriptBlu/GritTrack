@@ -195,7 +195,7 @@
                             </Label.GestureRecognizers>
                         </Label>
 
-                        <!-- boxes for entering a GPA you already had before
+                        <!-- boxes for entering a GPA from before
                          using this app (past semesters, transfer credits).
                          gets mixed into the CurrentGpa number above through
                          GpaCalculatorService -->
@@ -285,7 +285,7 @@
                                 SelectionMode="None"
                                 MinimumHeightRequest="200">
 
-                    <!-- what you see before any course exists (or after dropping
+                    <!-- what shows before any course exists (or after dropping
                      the last one) instead of a blank gap -->
                     <CollectionView.EmptyView>
                         <VerticalStackLayout Padding="24"
@@ -440,7 +440,7 @@
                 <ScrollView MaximumHeightRequest="480">
                     <VerticalStackLayout Spacing="12">
 
-                        <!-- what it's for, in one line. nothing here ever touches your real grades -->
+                        <!-- what it's for, in one line. nothing here ever touches the real grades -->
                         <Label Text="Play with the scores on work you haven't turned in yet and watch your GPA move. Nothing here gets saved."
                                FontFamily="ArchitectsDaughter"
                                FontSize="13"
@@ -544,7 +544,7 @@
                                         Padding="0"/>
                             </Grid>
 
-                            <!-- says what the buttons just did, or "your own scores" once you move a slider -->
+                            <!-- says what the buttons just did, or "your own scores" once a slider moves -->
                             <Label Text="{Binding ScenarioText}"
                                    FontFamily="ArchitectsDaughter"
                                    FontSize="13"

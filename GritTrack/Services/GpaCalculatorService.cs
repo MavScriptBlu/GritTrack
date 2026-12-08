@@ -21,10 +21,10 @@ namespace GritTrack.Services
     {
         // /* ---------- PTK lines ---------- */
 
-        /// <summary>The GPA PTK wants before they invite you in.</summary>
+        /// <summary>The GPA PTK wants before sending an invite.</summary>
         public const double PtkInitiationGpa = 3.5;
 
-        /// <summary>The GPA you have to stay at or above to stay a member in good standing.</summary>
+        /// <summary>The GPA to stay at or above to stay a member in good standing.</summary>
         public const double PtkGoodStandingGpa = 3.0;
 
         // /* ---------- grade scale ---------- */

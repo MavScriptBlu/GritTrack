@@ -6,7 +6,7 @@ namespace GritTrack
     /// <summary>The frame around every page: the flyout menu, the tabs, and the routes for moving between pages.</summary>
     public partial class AppShell : Shell
     {
-        /// <summary>Hooks up the shell's page model and registers every page you can jump to.</summary>
+        /// <summary>Hooks up the shell's page model and registers every page the app can jump to.</summary>
         public AppShell(AppShellViewModel viewModel)
         {
             InitializeComponent();

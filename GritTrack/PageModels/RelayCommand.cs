@@ -36,7 +36,7 @@ namespace GritTrack.PageModels
 
     /// <summary>
     /// Generic version for commands that need a parameter
-    /// (like "which course did you tap").
+    /// (like which course got tapped).
     /// </summary>
     public class RelayCommand<T> : ICommand
     {

@@ -13,9 +13,9 @@ namespace GritTrack.PageModels
         public string Name { get; set; } = string.Empty;
         /// <summary>The small group label, like "Collaboration".</summary>
         public string Category { get; set; } = string.Empty;
-        /// <summary>One line on what you'd go there for.</summary>
+        /// <summary>One line on what the site is for.</summary>
         public string Description { get; set; } = string.Empty;
-        /// <summary>Where tapping the card takes you.</summary>
+        /// <summary>Where tapping the card goes.</summary>
         public string Url { get; set; } = string.Empty;
         /// <summary>The card's pastel color as a hex code. Mint unless set.</summary>
         public string AccentHex { get; set; } = "#9fe0bd";
@@ -28,7 +28,7 @@ namespace GritTrack.PageModels
 
     /// <summary>
     /// The Mid-State Hub tab: quick links to the school's sites, plus a syllabus importer
-    /// that turns pasted lines into assignments for one of your courses.
+    /// that turns pasted lines into assignments for one of the courses.
     /// </summary>
     public class MidStateHubPageModel : BaseViewModel
     {
@@ -41,10 +41,10 @@ namespace GritTrack.PageModels
 
         /// <summary>The link cards at the top of the tab.</summary>
         public ObservableCollection<CampusPortalItem> Portals { get; }
-        /// <summary>Your courses, for the course picker.</summary>
+        /// <summary>The courses, for the course picker.</summary>
         public ObservableCollection<Course> AvailableCourses { get; }
 
-        /// <summary>The assignments pulled out of the pasted syllabus, waiting for you to check and import them.</summary>
+        /// <summary>The assignments pulled out of the pasted syllabus, waiting to be checked and imported.</summary>
         public ObservableCollection<Assignment> ParsedAssignments { get; }
 
         /// <summary>Opens a link card's site.</summary>
@@ -105,7 +105,7 @@ namespace GritTrack.PageModels
         private string _syllabusRawText = string.Empty;
         /// <summary>
         /// The pasted syllabus text. Changing it clears the parsed list,
-        /// so you never import a list that doesn't match what's in the box.
+        /// so an import never uses a list that doesn't match what's in the box.
         /// </summary>
         public string SyllabusRawText
         {

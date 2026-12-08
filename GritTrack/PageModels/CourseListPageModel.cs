@@ -177,8 +177,8 @@ namespace GritTrack.PageModels
             set => SetProperty(ref _hasSimulatedAssignments, value);
         }
 
-        // the percent the last preset button set everything to. null once you
-        // move a slider yourself, because then it's your own mix of scores
+        // the percent the last preset button set everything to. null once a
+        // slider gets moved by hand, because then it's a custom mix of scores
         private double? _scenarioPercent;
         private double? ScenarioPercent
         {
@@ -190,7 +190,7 @@ namespace GritTrack.PageModels
             }
         }
 
-        /// <summary>The line under the scenario buttons, so you know what mix you're looking at.</summary>
+        /// <summary>The line under the scenario buttons, so it's clear what mix is showing.</summary>
         public string ScenarioText => ScenarioPercent.HasValue
             ? $"Scenario: {ScenarioPercent.Value:0}% on every upcoming assignment"
             : "Scenario: your own scores";
@@ -380,7 +380,7 @@ namespace GritTrack.PageModels
             set => SetProperty(ref _isEditingStartingGpa, value);
         }
 
-        // typing in a box wipes that box's error so the pink goes away as you fix it
+        // typing in a box wipes that box's error so the pink goes away while fixing it
         private string _startingGpaInput = string.Empty;
         public string StartingGpaInput
         {
@@ -550,7 +550,7 @@ namespace GritTrack.PageModels
             });
         }
 
-        /// <summary>Takes a deleted course off the list and lets you know it's gone.</summary>
+        /// <summary>Takes a deleted course off the list and pops up a note that it's gone.</summary>
         private async Task ShowDeletedCourseAsync(Course course)
         {
             // ObservableCollection changes must happen on the main thread for CollectionView to update
@@ -755,7 +755,7 @@ namespace GritTrack.PageModels
             RecalculateSimulatedGpa();
         }
 
-        // you dragged a slider yourself, so it's no longer "X% on everything"
+        // a slider got dragged by hand, so it's no longer "X% on everything"
         private void OnSimulatedScoreChanged()
         {
             if (_isApplyingPreset)
@@ -808,7 +808,7 @@ namespace GritTrack.PageModels
                 RecalculateSimulatedGpa();
         }
 
-        /// <summary>Opens the detail page for the course you tapped.</summary>
+        /// <summary>Opens the detail page for the tapped course.</summary>
         private void OnCourseSelected(Course? course)
         {
             if (course is null)

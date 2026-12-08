@@ -1,16 +1,16 @@
 namespace GritTrack.PageModels
 {
     /// <summary>
-    /// One course's line in the what-if simulator: the grade you have now and
-    /// the grade your simulated scores would land you at.
+    /// One course's line in the what-if simulator: the grade now and
+    /// the grade the simulated scores would land on.
     /// </summary>
     public class SimulatedCourseResult
     {
         /// <summary>The course code, like "CS-160".</summary>
         public string CourseCode { get; set; } = string.Empty;
-        /// <summary>The letter grade you have right now.</summary>
+        /// <summary>The letter grade right now.</summary>
         public string CurrentGrade { get; set; } = string.Empty;
-        /// <summary>The letter grade the pretend scores would give you.</summary>
+        /// <summary>The letter grade the pretend scores would give.</summary>
         public string ProjectedGrade { get; set; } = string.Empty;
         /// <summary>The percent behind that projected grade.</summary>
         public double ProjectedPercent { get; set; }

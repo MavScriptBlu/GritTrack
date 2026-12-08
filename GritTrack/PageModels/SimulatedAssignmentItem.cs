@@ -19,7 +19,7 @@ namespace GritTrack.PageModels
         public double PointsPossible { get; set; }
 
         private double _expectedPoints;
-        /// <summary>The score you're pretending to get. Kept between 0 and PointsPossible.</summary>
+        /// <summary>The pretend score. Kept between 0 and PointsPossible.</summary>
         public double ExpectedPoints
         {
             get => _expectedPoints;

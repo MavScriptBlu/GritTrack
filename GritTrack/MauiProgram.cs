@@ -62,7 +62,7 @@ namespace GritTrack
             builder.Services.AddSingleton<IAuthService, AuthService>();
             builder.Services.AddTransient<BearerTokenHandler>();
 
-            // login's client has no bearer handler: it's how you get the token
+            // login's client has no bearer handler: it's how the token gets made
             builder.Services.AddHttpClient(AuthService.HttpClientName, ConfigureApiClient)
                 .ConfigurePrimaryHttpMessageHandler(DevelopmentHttpHandler.Create);
 
@@ -106,7 +106,7 @@ namespace GritTrack
 
             // /* ---------- pages and their page models ---------- */
 
-            // a new ViewModel + Page each time you navigate to them
+            // a new ViewModel + Page on every visit
             // the course list's side services (login, sync, photos, reminders) in one bag
             builder.Services.AddTransient<CourseListPageModelServices>();
             builder.Services.AddTransient<CourseListPageModel>();

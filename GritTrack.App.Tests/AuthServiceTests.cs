@@ -7,7 +7,7 @@ using GritTrack.Services.Api;
 namespace GritTrack.App.Tests;
 
 // the whole sign in story: log in, remember it, come back tomorrow, sign out, and the
-// "you got logged out in the middle of a save" flow that opens the login page and carries on
+// "logged out in the middle of a save" flow that opens the login page and carries on
 public class AuthServiceTests : PhoneStaticsTestBase
 {
     // a token that is good for a long time, and one that already ran out
@@ -66,7 +66,7 @@ public class AuthServiceTests : PhoneStaticsTestBase
         using JsonDocument body = JsonDocument.Parse(sent.Body);
         Assert.Equal("demo", body.RootElement.GetProperty("userName").GetString());
         Assert.Equal("my-password", body.RootElement.GetProperty("password").GetString());
-        // the login client has no bearer handler, because login is how you get the token in the first place
+        // the login client has no bearer handler, because login is where the token comes from in the first place
         Assert.Equal(AuthService.HttpClientName, Assert.Single(factory.RequestedNames));
         Assert.Null(sent.Authorization);
     }

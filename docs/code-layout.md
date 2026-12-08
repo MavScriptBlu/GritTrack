@@ -1,6 +1,6 @@
 # Code layout
 
-Where everything lives in GritTrack, and the rules for adding more. If you're new here (or it's me in six months), start with this page.
+Where everything lives in GritTrack, and the rules for adding more.
 
 ## The big picture
 

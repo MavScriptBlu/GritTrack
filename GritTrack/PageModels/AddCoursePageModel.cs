@@ -6,7 +6,7 @@ namespace GritTrack.PageModels
 {
     /// <summary>
     /// The add / edit course form. Checks every box before saving, shows plain-word
-    /// errors, and sends you back to the list with the saved course when it works.
+    /// errors, and goes back to the list with the saved course when it works.
     /// </summary>
     public class AddCoursePageModel : BaseViewModel, IQueryAttributable
     {
@@ -42,7 +42,7 @@ namespace GritTrack.PageModels
 
         // /* ---------- page title and grade picker ---------- */
 
-        /// <summary>Every letter grade you can pick, best to worst.</summary>
+        /// <summary>Every letter grade on the picker, best to worst.</summary>
         public List<string> LetterGrades { get; }
 
         private bool _isGradePickerOpen;
@@ -75,7 +75,7 @@ namespace GritTrack.PageModels
         // /* ---------- the form boxes ---------- */
 
         // typing in a box with an error wipes that box's error, so the pink
-        // goes away the moment you start fixing it
+        // goes away the moment the box gets fixed
         private string _name = string.Empty;
         /// <summary>The course name box.</summary>
         public string Name
@@ -215,7 +215,7 @@ namespace GritTrack.PageModels
 
         /// <summary>
         /// The banner only grows a button when there's something worth retrying
-        /// (server unreachable). Bad input gets no button, you just fix the box.
+        /// (server unreachable). Bad input gets no button, the box just needs fixing.
         /// </summary>
         public string TryAgainText => CanTryAgain ? "Try Again" : string.Empty;
 

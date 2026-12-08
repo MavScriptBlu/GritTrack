@@ -4,8 +4,8 @@ using GritTrack.Services.Api;
 
 namespace GritTrack.App.Tests;
 
-// the handler stamps the login token on every request once you're signed in, reads too (Project 4 cleanup).
-// signed out, everything still goes out with no header: reads are public, writes get a 401 and the app asks you to log in
+// the handler stamps the login token on every request once signed in, reads too (Project 4 cleanup).
+// signed out, everything still goes out with no header: reads are public, writes get a 401 and the app opens the login page
 public class BearerTokenHandlerTests
 {
     // runs one request through the handler and returns what actually went out
@@ -55,7 +55,7 @@ public class BearerTokenHandlerTests
     [InlineData("HEAD")]
     public async Task Reads_StillGoOut_WithNoAuthorizationHeader_WhenYouAreSignedOut(string methodName)
     {
-        // browsing is public, so signed out you can still see the course list
+        // browsing is public, so the course list still shows when signed out
         FakeAuthService authService = new FakeAuthService { Token = null };
 
         RecordedRequest sent = await SendThroughHandler(authService, new HttpMethod(methodName));

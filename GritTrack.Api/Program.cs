@@ -25,7 +25,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers(options =>
 {
     // validation errors use camelCase field names to match the JSON the client sent
-    // otherwise you get "CourseCode" errors when you sent "courseCode" - super annoying
+    // otherwise the errors say "CourseCode" when the request sent "courseCode" - super annoying
     options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider());
 });
 
@@ -34,7 +34,7 @@ builder.Services.AddProblemDetails();
 
 // /* ---------- where courses live (JSON or SQL Server) ---------- */
 
-// pick your poison: JSON file for local dev, SQL Server for real deployments
+// two options: JSON file for local dev, SQL Server for real deployments
 // service layer doesn't care which one - it just sees ICourseRepository
 string dataSource = builder.Configuration["DataSource"] ?? DataSources.Json;
 switch (dataSource)
@@ -121,7 +121,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// 401 if you're missing a token on protected routes
+// 401 when a protected route gets no token
 if (authOptions.Enabled)
     app.UseAuthentication();
 app.UseAuthorization();
@@ -138,7 +138,7 @@ app.Run();
 
 // /* ---------- helper functions ---------- */
 
-// yells at you if auth is on but you forgot to set the secrets
+// fails loud if auth is on but the secrets aren't set
 // use: dotnet user-secrets set "Auth:SigningKey" "something-long-and-random"
 static void ValidateAuthSettings(AuthOptions authOptions)
 {

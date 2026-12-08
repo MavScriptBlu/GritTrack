@@ -33,7 +33,7 @@ public class GpaSimulatorServiceTests
 
         GpaSimulation simulation = _simulator.Simulate(new List<Course> { course }, new List<SimulatedScore>());
 
-        // no sliders = the GPA shouldn't move before you touch anything
+        // no sliders = the GPA shouldn't move before anything gets touched
         Assert.Same(course, Assert.Single(simulation.SimulatedCourses));
         Assert.Empty(simulation.ChangedCourses);
     }

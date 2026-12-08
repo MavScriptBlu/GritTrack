@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 namespace GritTrack.Services.Api
 {
     /// <summary>
-    /// Sits in the HttpClient's pipeline and adds "Authorization: Bearer &lt;token&gt;" to every request once you're signed in.
+    /// Sits in the HttpClient's pipeline and adds "Authorization: Bearer &lt;token&gt;" to every request once signed in.
     /// reads (GET) still work without it, because browsing is public.
     /// </summary>
     // a write with no token goes out anyway: the server answers 401 and the

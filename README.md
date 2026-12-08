@@ -106,7 +106,7 @@ Important application components include:
 - `ValidatedField` / `ErrorBanner` (in `Controls/`): the shared form box with pink error state and the big error card.
 - `SimulatedAssignmentItem`: one upcoming assignment and its expected score in the what-if simulator.
 - `GpaCalculatorService`: calculates GPA values and academic status. The PTK lines (3.5 to get in, 3.0 to stay in) live here.
-- `GpaSimulatorService`: the what-if simulator math (your real graded points plus the slider scores, per course). Pulled out of the page model so it has its own tests.
+- `GpaSimulatorService`: the what-if simulator math (the real graded points plus the slider scores, per course). Pulled out of the page model so it has its own tests.
 - `ICourseRepository`: abstracts course storage.
 - `IGpaProfileRepository`: abstracts starting GPA storage.
 - `ThemeService`: updates the application theme according to GPA status.

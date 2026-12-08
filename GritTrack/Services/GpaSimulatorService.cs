@@ -2,10 +2,10 @@ using GritTrack.Models;
 
 namespace GritTrack.Services
 {
-    /// <summary>One slider in the what-if simulator: the score you picked out of what the assignment is worth.</summary>
+    /// <summary>One slider in the what-if simulator: the picked score out of what the assignment is worth.</summary>
     public sealed record SimulatedScore(int CourseId, double ExpectedPoints, double PointsPossible);
 
-    /// <summary>One course the simulator touched, with the grade your picked scores would land it on.</summary>
+    /// <summary>One course the simulator touched, with the grade the picked scores would land it on.</summary>
     public sealed record SimulatedCourseGrade(Course Course, string ProjectedGrade, double ProjectedPercent);
 
     /// <summary>
@@ -43,14 +43,14 @@ namespace GritTrack.Services
         public static bool IsStillUpcoming(Assignment assignment) =>
             (!assignment.IsCompleted || !assignment.PointsEarned.HasValue) && assignment.PointsPossible > 0;
 
-        /// <summary>Points you'd get on an assignment if you scored this percent, rounded to a whole point.</summary>
+        /// <summary>Points earned at this percent, rounded to a whole point.</summary>
         public static double PointsForPercent(double pointsPossible, double percent) =>
             Math.Round(pointsPossible * (percent / 100.0));
 
         // /* ---------- the what-if math ---------- */
 
         /// <summary>
-        /// Mixes your real graded work with the scores on the sliders and figures out
+        /// Mixes the real graded work with the scores on the sliders and figures out
         /// the grade each touched course would land on.
         /// </summary>
         public GpaSimulation Simulate(IEnumerable<Course> courses, IReadOnlyCollection<SimulatedScore> scores)
@@ -64,7 +64,7 @@ namespace GritTrack.Services
 
                 // nothing simulated here, so this course keeps its real grade.
                 // (rebuilding it from assignment points would make the GPA move
-                // before you touched a single slider)
+                // before a single slider moved)
                 if (courseScores.Count == 0)
                 {
                     simulatedCourses.Add(course);

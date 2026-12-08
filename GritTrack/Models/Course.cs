@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace GritTrack.Models
 {
     /// <summary>
-    /// One class you're taking: its name, code, teacher, credits, grade,
+    /// One class being taken: its name, code, teacher, credits, grade,
     /// and the list of assignments that go with it.
     /// </summary>
     public class Course

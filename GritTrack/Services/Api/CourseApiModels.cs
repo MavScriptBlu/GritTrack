@@ -11,7 +11,7 @@ namespace GritTrack.Services.Api
         /// <summary>The course's full name.</summary>
         public string Name { get; set; } = string.Empty;
 
-        /// <summary>The short code, like the one on your schedule.</summary>
+        /// <summary>The short course code, like CS-160.</summary>
         public string CourseCode { get; set; } = string.Empty;
 
         /// <summary>Who teaches it, or null when it's left blank.</summary>

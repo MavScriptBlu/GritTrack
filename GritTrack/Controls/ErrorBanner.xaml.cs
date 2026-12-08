@@ -101,7 +101,7 @@ namespace GritTrack.Controls
             set => SetValue(ActionCommandProperty, value);
         }
 
-        /// <summary>False while a retry is already running, so you can't double tap it. This is the hookup for binding it.</summary>
+        /// <summary>False while a retry is already running, so it can't get double tapped. This is the hookup for binding it.</summary>
         public static readonly BindableProperty IsActionEnabledProperty =
             BindableProperty.Create(
                 nameof(IsActionEnabled),
@@ -110,7 +110,7 @@ namespace GritTrack.Controls
                 true,
                 propertyChanged: OnActionChanged);
 
-        /// <summary>False while a retry is already running, so you can't double tap it.</summary>
+        /// <summary>False while a retry is already running, so it can't get double tapped.</summary>
         public bool IsActionEnabled
         {
             get => (bool)GetValue(IsActionEnabledProperty);

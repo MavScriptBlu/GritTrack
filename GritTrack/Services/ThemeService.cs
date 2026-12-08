@@ -2,7 +2,7 @@ namespace GritTrack.Services
 {
     /// <summary>
     /// The dynamic resource in the app: rewrites the accent color while it runs, and every {DynamicResource AccentColor}
-    /// spot repaints right away. called from CourseListPageModel every time GPA recalculates, so the whole app's color matches how you're doing.
+    /// spot repaints right away. called from CourseListPageModel every time GPA recalculates, so the whole app's color matches where the GPA sits.
     /// </summary>
     public class ThemeService : IThemeService
     {

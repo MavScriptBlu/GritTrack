@@ -91,7 +91,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- the loud error card lives right above Save: that's where your thumb
+            <!-- the loud error card lives right above Save: that's where the thumb
                  just tapped, so you can't miss it. the pink boxes up top show WHERE,
                  this says WHAT. the message is either our own check, what the API
                  said was wrong (400 / duplicate course code 409), or "can't reach

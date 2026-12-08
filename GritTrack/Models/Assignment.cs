@@ -32,15 +32,15 @@ namespace GritTrack.Models
         public AssignmentType Type { get; set; }
         /// <summary>When it's due.</summary>
         public DateTime DueDate { get; set; }
-        /// <summary>The most points you could get on it.</summary>
+        /// <summary>Most points it's worth.</summary>
         public double PointsPossible { get; set; }
-        /// <summary>The points you actually got, or null when it isn't graded yet.</summary>
+        /// <summary>Points actually earned, or null when it isn't graded yet.</summary>
         public double? PointsEarned { get; set; }
-        /// <summary>True once you mark it done.</summary>
+        /// <summary>True once it's marked done.</summary>
         public bool IsCompleted { get; set; }
         /// <summary>About how many hours it'll take. Starts at 1 so it's never blank.</summary>
         public double EstimatedHours { get; set; } = 1.0;
-        /// <summary>Anything extra you want to remember about it.</summary>
+        /// <summary>Any extra notes on it.</summary>
         public string Notes { get; set; } = string.Empty;
 
         /// <summary>

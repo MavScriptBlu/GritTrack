@@ -78,7 +78,7 @@ public class AndroidManifestTests
     [Fact]
     public void Manifest_CanSeeTheCameraApp()
     {
-        // Android 11+ hides other apps unless you say which ones you need. without this, Take Photo finds no camera
+        // Android 11+ hides other apps unless the manifest says which ones it needs. without this, Take Photo finds no camera
         XDocument manifest = XDocument.Load(FindManifestPath());
         List<string> queriedActions = manifest.Root!
             .Elements("queries")

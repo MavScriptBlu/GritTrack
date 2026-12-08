@@ -4,8 +4,8 @@ using GritTrack.Services.Api;
 namespace GritTrack.PageModels
 {
     /// <summary>
-    /// The sign-in screen. You land here when a save or delete needs a login (and it carries
-    /// on after you sign in), or from the "Sign in" button in the top bar.
+    /// The sign-in screen. Opens when a save or delete needs a login (and it carries
+    /// on after signing in), or from the "Sign in" button in the top bar.
     /// </summary>
     public class LoginPageModel : BaseViewModel
     {
@@ -51,7 +51,7 @@ namespace GritTrack.PageModels
         // the password lives only in this property while the page is open.
         // it is never saved and never logged
         private string _password = string.Empty;
-        /// <summary>What's typed in the password box. Wiped as soon as you sign in or cancel.</summary>
+        /// <summary>What's typed in the password box. Wiped as soon as sign in finishes or gets cancelled.</summary>
         public string Password
         {
             get => _password;
@@ -110,7 +110,7 @@ namespace GritTrack.PageModels
             if (IsBusy)
                 return;
 
-            // flag every empty box at once so you see exactly what's missing
+            // flag every empty box at once so it's clear exactly what's missing
             UserNameError = string.IsNullOrWhiteSpace(UserName) ? "User name is required." : string.Empty;
             PasswordError = string.IsNullOrEmpty(Password) ? "Password is required." : string.Empty;
 

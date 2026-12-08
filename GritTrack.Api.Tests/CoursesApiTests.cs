@@ -94,7 +94,7 @@ public class CoursesApiTests : IDisposable
     [Fact]
     public async Task GetAll_WithGarbageToken_StillReturns200()
     {
-        // the app sends its token on every request. a bad one must not lock you out of browsing
+        // the app sends its token on every request. a bad one must not block browsing
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-a-real-token");
 
         HttpResponseMessage response = await _client.GetAsync("api/courses");
