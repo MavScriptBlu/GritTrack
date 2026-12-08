@@ -14,6 +14,7 @@ public class JwtTokenService : IJwtTokenService
 {
     private readonly AuthOptions _options;
 
+    /// <summary>Grabs the "Auth" settings so it knows the demo login, the signing key and how long tokens last.</summary>
     public JwtTokenService(IOptions<AuthOptions> options)
     {
         _options = options.Value;

@@ -51,7 +51,8 @@ The MAUI app only builds for Android and Windows, so a test project can't refere
 | `OfflineCourseRepositoryTests.cs` | Offline mode end to end against a fake server: save offline, load the saved copy, sync, the server saying no, syncing twice, discarding an unsynced course, and the saved copy staying right when a refresh fails after a sync. |
 | `ReminderPlannerTests.cs` | When a due date reminder goes off and what it says. |
 | `AndroidManifestTests.cs` | The Android manifest asks for every permission photos and reminders need, and the old storage ones stop at Android 12. |
-| `GpaCalculatorServiceTests.cs` | Letter grades to points and the credit-weighted GPA. |
+| `GpaCalculatorServiceTests.cs` | Letter grades to points, the credit-weighted GPA, blending in a starting GPA, and the PTK status lines. |
+| `GpaSimulatorServiceTests.cs` | The what-if simulator math: no sliders = nothing moves, slider scores blend with real points, the real course never changes, and which assignments count as still upcoming. |
 
 ### Adding another app file to the tests
 
@@ -59,7 +60,7 @@ If a new file in `GritTrack/` doesn't need the phone, add one `<Compile Include=
 
 ### What isn't tested
 
-Pages, page models, and anything that needs a screen or Shell are not covered here. Those still need a run on an emulator or Windows.
+Pages, page models, and anything that needs a screen or Shell are not covered here. Those still need a run on an emulator or Windows. That's why the what-if math got pulled out of `CourseListPageModel` into `GpaSimulatorService`: now that part is covered.
 
 ## CI
 

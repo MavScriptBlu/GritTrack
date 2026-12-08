@@ -3,14 +3,17 @@ using GritTrack.Services.Api;
 
 namespace GritTrack.Services.Offline
 {
-    // wraps the real API repository and adds offline mode. when the server
-    // can't be reached:
+    /// <summary>
+    /// Wraps the real API repository and adds offline mode. Sync sends the waiting list later,
+    /// and everything else in the app still just sees an ICourseRepository.
+    /// </summary>
+    // when the server can't be reached:
     //   - loading shows the last list we got, saved on the phone
     //   - saving or deleting goes on a waiting list instead of failing
-    // Sync sends the waiting list later. everything else in the app still
-    // just sees an ICourseRepository
     public class OfflineCourseRepository : ICourseRepository, ISyncService
     {
+        // /* ---------- setup ---------- */
+
         private readonly ICourseRepository _inner;
         private readonly JsonFile<List<PendingChange>> _pendingFile;
         private readonly JsonFile<List<Course>> _cacheFile;
@@ -18,9 +21,14 @@ namespace GritTrack.Services.Offline
         private readonly Func<int, int, Task>? _onCourseIdAssigned;
         private readonly Func<int, Task>? _onTemporaryCourseDiscarded;
 
+        // only one load, save or sync at a time, so the waiting list never gets mixed up
         private readonly SemaphoreSlim _gate = new(1, 1);
         private List<PendingChange>? _pending;
 
+        /// <summary>
+        /// Dependency injection hands over the real repository, the two JSON files (waiting list and
+        /// saved copy of the list), and a few helpers for grade points and moving assignments around.
+        /// </summary>
         // gradePointsFor: letter grade -> points, because offline there's no server to work it out
         // onCourseIdAssigned: (temporary id, real id) once a course made offline reaches the server
         // onTemporaryCourseDiscarded: temporary id of a course made offline and then deleted before it ever synced,
@@ -41,18 +49,30 @@ namespace GritTrack.Services.Offline
             _onTemporaryCourseDiscarded = onTemporaryCourseDiscarded;
         }
 
+        // /* ---------- sync status ---------- */
+
+        /// <summary>True when the last call couldn't reach the server.</summary>
         public bool IsOffline { get; private set; }
 
+        /// <summary>How many changes are still waiting on the phone.</summary>
         public int PendingCount => _pending?.Count ?? 0;
 
+        /// <summary>One "course code: what went wrong" line for each change the server turned down.</summary>
         public IReadOnlyList<string> Problems => _pending is null
             ? Array.Empty<string>()
             : _pending.Where(change => change.Problem is not null)
                 .Select(change => $"{change.Course.CourseCode}: {change.Problem}")
                 .ToList();
 
+        /// <summary>Raised after any load, save, delete or sync, so the banner can update.</summary>
         public event EventHandler? Changed;
 
+        // /* ---------- courses ---------- */
+
+        /// <summary>
+        /// Loads from the server (and saves a copy on the phone). with no server it shows that saved copy.
+        /// either way the waiting changes get laid on top.
+        /// </summary>
         public async Task<List<Course>> GetCoursesAsync()
         {
             List<Course> courses;
@@ -90,6 +110,7 @@ namespace GritTrack.Services.Offline
             return courses;
         }
 
+        /// <summary>Saves to the server when it can, otherwise puts the save on the waiting list.</summary>
         public async Task<Course> SaveCourseAsync(Course course)
         {
             Course saved;
@@ -139,6 +160,7 @@ namespace GritTrack.Services.Offline
             return saved;
         }
 
+        /// <summary>Deletes on the server when it can, otherwise puts the delete on the waiting list.</summary>
         public async Task DeleteCourseAsync(int courseId)
         {
             await _gate.WaitAsync();
@@ -184,16 +206,25 @@ namespace GritTrack.Services.Offline
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
+        // /* ---------- assignments ---------- */
+
         // assignments already live on the phone, so these go straight through
+
+        /// <summary>Passes straight through to the real repository.</summary>
         public Task<List<Assignment>> GetAssignmentsLocalAsync(int courseId)
             => _inner.GetAssignmentsLocalAsync(courseId);
 
+        /// <summary>Passes straight through to the real repository.</summary>
         public Task<AssignmentImportResult> SaveAssignmentsLocalAsync(int courseId, IEnumerable<Assignment> assignments)
             => _inner.SaveAssignmentsLocalAsync(courseId, assignments);
 
+        /// <summary>Passes straight through to the real repository.</summary>
         public Task UpdateAssignmentLocalAsync(int courseId, Assignment assignment)
             => _inner.UpdateAssignmentLocalAsync(courseId, assignment);
 
+        // /* ---------- syncing ---------- */
+
+        /// <summary>Sends the waiting changes oldest first, and stops as soon as the server can't be reached.</summary>
         public async Task<SyncResult> SyncAsync()
         {
             int sentCount = 0;
@@ -247,6 +278,7 @@ namespace GritTrack.Services.Offline
             return new SyncResult(sentCount, problemCount, waitingCount, stillOffline);
         }
 
+        /// <summary>Throws away the changes the server turned down and says how many.</summary>
         public async Task<int> DiscardProblemsAsync()
         {
             int removed;
@@ -268,6 +300,9 @@ namespace GritTrack.Services.Offline
             return removed;
         }
 
+        // /* ---------- sending one change ---------- */
+
+        /// <summary>How sending one waiting change went.</summary>
         private enum SendOutcome
         {
             Sent,
@@ -276,12 +311,16 @@ namespace GritTrack.Services.Offline
             ServerUnreachable
         }
 
-        // what came back from trying to send one change: how it went, plus the course
-        // the server answered with (only for a create or an update that went through)
+        /// <summary>
+        /// What came back from trying to send one change: how it went, plus the course
+        /// the server answered with (only for a create or an update that went through).
+        /// </summary>
         private readonly record struct SendResult(SendOutcome Outcome, Course? ServerCourse = null);
 
-        // sends one change and says how it went. a "no" from the server is
-        // written on the change so the user can see why
+        /// <summary>
+        /// Sends one change and says how it went. a "no" from the server is
+        /// written on the change so the user can see why.
+        /// </summary>
         private async Task<SendResult> TrySendAsync(PendingChange change)
         {
             try
@@ -304,6 +343,7 @@ namespace GritTrack.Services.Offline
             }
         }
 
+        /// <summary>Makes the actual API call for one change. gives back the server's course for a create or update.</summary>
         private async Task<Course?> SendAsync(PendingChange change)
         {
             switch (change.Kind)
@@ -335,7 +375,9 @@ namespace GritTrack.Services.Offline
             }
         }
 
-        // mirrors one change that's done (or already gone on the server) into the saved copy of the list
+        // /* ---------- saved copy and waiting list ---------- */
+
+        /// <summary>Mirrors one change that's done (or already gone on the server) into the saved copy of the list.</summary>
         private Task ApplyToCacheAsync(PendingChange change, Course? serverCourse)
         {
             return UpdateCacheAsync(cache =>
@@ -352,6 +394,7 @@ namespace GritTrack.Services.Offline
             });
         }
 
+        /// <summary>Puts a change on the waiting list and hands back the course marked as waiting to sync.</summary>
         private async Task<Course> QueueAsync(List<PendingChange> pending, PendingChangeKind kind, Course course)
         {
             Course snapshot = PendingChangeRules.Copy(course);
@@ -370,6 +413,7 @@ namespace GritTrack.Services.Offline
             return result;
         }
 
+        /// <summary>Reads the saved copy of the list, lets the caller change it, then writes it back.</summary>
         private async Task UpdateCacheAsync(Action<List<Course>> change)
         {
             List<Course> cache = await _cacheFile.ReadAsync();
@@ -377,6 +421,7 @@ namespace GritTrack.Services.Offline
             await _cacheFile.WriteAsync(cache);
         }
 
+        /// <summary>Reads the waiting list from its file the first time, then keeps it in memory.</summary>
         private async Task<List<PendingChange>> LoadPendingAsync()
             => _pending ??= await _pendingFile.ReadAsync();
     }

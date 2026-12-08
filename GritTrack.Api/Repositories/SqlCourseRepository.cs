@@ -9,6 +9,7 @@ public class SqlCourseRepository : ICourseRepository
 {
     private readonly GritTrackDbContext _context;
 
+    /// <summary>Gets the DbContext for this request. Both are scoped, so they live and die together.</summary>
     public SqlCourseRepository(GritTrackDbContext context)
     {
         _context = context;

@@ -2,12 +2,15 @@ using GritTrack.Services.Api;
 
 namespace GritTrack.PageModels
 {
-    // feeds the Shell, so the flyout title isn't typed into XAML.
-    // shows who is signed in once someone has logged in
+    /// <summary>
+    /// Feeds the Shell, so the flyout title isn't typed into XAML.
+    /// Shows who is signed in once someone has logged in.
+    /// </summary>
     public class AppShellViewModel : BaseViewModel
     {
         private readonly IAuthService _authService;
 
+        /// <summary>Listens for sign in changes and tries to bring back last time's login.</summary>
         public AppShellViewModel(IAuthService authService)
         {
             _authService = authService;
@@ -17,6 +20,7 @@ namespace GritTrack.PageModels
             _ = _authService.RestoreAsync();
         }
 
+        /// <summary>"Grit Track", plus the user's name in parentheses when someone is signed in.</summary>
         public string FlyoutTitle => _authService.IsSignedIn
             ? $"Grit Track ({_authService.UserName})"
             : "Grit Track";

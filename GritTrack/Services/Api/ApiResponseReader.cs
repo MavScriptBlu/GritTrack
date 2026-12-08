@@ -3,14 +3,23 @@ using System.Text.Json;
 
 namespace GritTrack.Services.Api
 {
-    // turns a failed HTTP answer into one of our own exceptions, and wraps the
-    // "couldn't reach the server" cases. shared by the course and login calls
+    /// <summary>
+    /// Turns a failed HTTP answer into one of our own exceptions, and wraps the
+    /// "couldn't reach the server" cases. shared by the course and login calls.
+    /// </summary>
     public static class ApiResponseReader
     {
+        // /* ---------- setup ---------- */
+
+        /// <summary>JSON settings that match the API (camelCase names, the web defaults).</summary>
         public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-        // sends the request. a dead network, a refused connection or a timeout
-        // all become the same friendly ApiRequestException
+        // /* ---------- sending ---------- */
+
+        /// <summary>
+        /// Sends the request. a dead network, a refused connection or a timeout
+        /// all become the same friendly ApiUnreachableException (a kind of ApiRequestException).
+        /// </summary>
         public static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpRequestMessage request)
         {
             try
@@ -23,7 +32,9 @@ namespace GritTrack.Services.Api
             }
         }
 
-        // does nothing for a 2xx answer, otherwise throws the matching exception
+        // /* ---------- reading the answer ---------- */
+
+        /// <summary>Does nothing for a 2xx answer, otherwise throws the matching exception.</summary>
         public static async Task EnsureSuccessAsync(HttpResponseMessage response)
         {
             if (response.IsSuccessStatusCode)
@@ -48,8 +59,10 @@ namespace GritTrack.Services.Api
             }
         }
 
-        // reads the ProblemDetails body. a 400 has an "errors" object (field name
-        // to a list of messages); a 409 has a "detail" sentence
+        /// <summary>
+        /// Reads the ProblemDetails body. a 400 has an "errors" object (field name
+        /// to a list of messages); a 409 has a "detail" sentence.
+        /// </summary>
         private static async Task<IReadOnlyList<string>> ReadProblemMessagesAsync(HttpResponseMessage response, string fallbackMessage)
         {
             try

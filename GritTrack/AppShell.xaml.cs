@@ -3,8 +3,10 @@ using GritTrack.Services;
 
 namespace GritTrack
 {
+    /// <summary>The frame around every page: the flyout menu, the tabs, and the routes for moving between pages.</summary>
     public partial class AppShell : Shell
     {
+        /// <summary>Hooks up the shell's page model and registers every page you can jump to.</summary>
         public AppShell(AppShellViewModel viewModel)
         {
             InitializeComponent();
@@ -12,7 +14,7 @@ namespace GritTrack
 
             // every page that gets pushed on top of the list needs a route.
             // names come from Routes so they're only typed in one place.
-            // CourseListPage is a ShellContent in AppShell.xaml, so Shell
+            // CourseListPage is already set up in AppShell.xaml, so Shell
             // already knows that one
             Routing.RegisterRoute(Routes.CourseDetail, typeof(Pages.CourseDetailPage));
             Routing.RegisterRoute(Routes.AddCourse, typeof(Pages.AddCoursePage));

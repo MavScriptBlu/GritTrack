@@ -152,7 +152,7 @@
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
 
-            <!-- DYNAMIC resource — see CourseListPage.xaml's heading comment.
+            <!-- DYNAMIC resource, see CourseListPage.xaml's heading comment.
                  Same AccentColor key, so this button matches whatever the
                  app's current GPA-status color is -->
             <Button Text="Edit Course"
@@ -182,7 +182,7 @@
     </ScrollView>
 
         <!-- ===== the "are you sure" card, same shared control used on
-             CourseListPage and AddCoursePage — one control, one look,
+             CourseListPage and AddCoursePage, one control, one look,
              one place to fix if it ever needs to change ===== -->
         <controls:BluOSBottomSheet IsOpen="{Binding IsConfirmingDelete}"
                                     SheetTitle="Drop This Course?"

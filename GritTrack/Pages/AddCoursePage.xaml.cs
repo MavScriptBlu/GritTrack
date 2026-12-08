@@ -2,11 +2,13 @@ using GritTrack.PageModels;
 
 namespace GritTrack.Pages
 {
-    // Add and Edit share this page. AddCoursePageModel receives "EditCourse"
-    // from Shell on its own, saves, and navigates back itself —
-    // nothing left to do here but wire it in
+    /// <summary>
+    /// Add and Edit share this page. AddCoursePageModel gets "EditCourse" from Shell
+    /// on its own, saves, and goes back itself, so there's nothing left to do here but wire it in.
+    /// </summary>
     public partial class AddCoursePage : ContentPage
     {
+        /// <summary>Builds the page and plugs in its page model.</summary>
         public AddCoursePage(AddCoursePageModel viewModel)
         {
             InitializeComponent();

@@ -29,11 +29,11 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task GetCoursesAsync_AsksForTheCourseList()
     {
-        var handler = StubHttpMessageHandler.Always(HttpStatusCode.OK, "[]");
+        StubHttpMessageHandler handler = StubHttpMessageHandler.Always(HttpStatusCode.OK, "[]");
 
         await CreateRepository(handler).GetCoursesAsync();
 
-        var sent = Assert.Single(handler.Requests);
+        RecordedRequest sent = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Get, sent.Method);
         Assert.Equal("/api/courses", sent.Path);
     }
@@ -41,12 +41,12 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task GetCoursesAsync_ReadsEveryField()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, TwoCoursesJson));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, TwoCoursesJson));
 
-        var courses = await repository.GetCoursesAsync();
+        List<Course> courses = await repository.GetCoursesAsync();
 
         Assert.Equal(2, courses.Count);
-        var first = courses[0];
+        Course first = courses[0];
         Assert.Equal(1, first.ID);
         Assert.Equal("Programming Fundamentals", first.Name);
         Assert.Equal("CS-101", first.CourseCode);
@@ -59,9 +59,9 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task GetCoursesAsync_ANullInstructor_BecomesAnEmptyString()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, TwoCoursesJson));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, TwoCoursesJson));
 
-        var courses = await repository.GetCoursesAsync();
+        List<Course> courses = await repository.GetCoursesAsync();
 
         Assert.Equal(string.Empty, courses[1].Instructor);
     }
@@ -71,7 +71,7 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [InlineData("null")]
     public async Task GetCoursesAsync_NothingThere_IsAnEmptyList(string json)
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, json));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, json));
 
         Assert.Empty(await repository.GetCoursesAsync());
     }
@@ -80,9 +80,9 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     public async Task GetCoursesAsync_AttachesTheAssignmentsSavedOnThePhone()
     {
         await _assignmentStore.AddAsync(1, new[] { NewAssignment("Lab 4"), NewAssignment("Lab 5") });
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, TwoCoursesJson));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, TwoCoursesJson));
 
-        var courses = await repository.GetCoursesAsync();
+        List<Course> courses = await repository.GetCoursesAsync();
 
         Assert.Equal(new[] { "Lab 4", "Lab 5" }, courses[0].Assignments.Select(assignment => assignment.Title));
         Assert.Empty(courses[1].Assignments);
@@ -91,9 +91,9 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task GetCoursesAsync_ServerDown_IsAFriendlyError()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Throwing(new HttpRequestException("refused")));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Throwing(new HttpRequestException("refused")));
 
-        var exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => repository.GetCoursesAsync());
+        ApiRequestException exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => repository.GetCoursesAsync());
 
         Assert.Contains("Couldn't reach the GritTrack server", exception.Message);
     }
@@ -101,9 +101,9 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task GetCoursesAsync_ServerError_IsAFriendlyError()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.InternalServerError));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.InternalServerError));
 
-        var exception = await Assert.ThrowsAsync<ApiRequestException>(() => repository.GetCoursesAsync());
+        ApiRequestException exception = await Assert.ThrowsAsync<ApiRequestException>(() => repository.GetCoursesAsync());
 
         Assert.Contains("error 500", exception.Message);
     }
@@ -113,13 +113,13 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveCourseAsync_NewCourse_PostsToTheCourseList()
     {
-        var handler = StubHttpMessageHandler.Always(HttpStatusCode.Created,
+        StubHttpMessageHandler handler = StubHttpMessageHandler.Always(HttpStatusCode.Created,
             """{"id":9,"name":"Web Dev","courseCode":"CS-150","instructor":"Staff","credits":3,"currentGrade":"A","gradePoints":4.0}""");
-        var repository = CreateRepository(handler);
+        ApiCourseRepository repository = CreateRepository(handler);
 
-        var saved = await repository.SaveCourseAsync(new Course { ID = 0, Name = "Web Dev", CourseCode = "CS-150", Instructor = "Staff", Credits = 3, CurrentGrade = "A" });
+        Course saved = await repository.SaveCourseAsync(new Course { ID = 0, Name = "Web Dev", CourseCode = "CS-150", Instructor = "Staff", Credits = 3, CurrentGrade = "A" });
 
-        var sent = Assert.Single(handler.Requests);
+        RecordedRequest sent = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Post, sent.Method);
         Assert.Equal("/api/courses", sent.Path);
         // the server picks the real id and works out the grade points
@@ -130,13 +130,13 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveCourseAsync_ExistingCourse_PutsToThatCoursesAddress()
     {
-        var handler = StubHttpMessageHandler.Always(HttpStatusCode.OK,
+        StubHttpMessageHandler handler = StubHttpMessageHandler.Always(HttpStatusCode.OK,
             """{"id":5,"name":"Renamed","courseCode":"CS-101","instructor":"Staff","credits":3,"currentGrade":"B","gradePoints":3.0}""");
-        var repository = CreateRepository(handler);
+        ApiCourseRepository repository = CreateRepository(handler);
 
         await repository.SaveCourseAsync(new Course { ID = 5, Name = "Renamed", CourseCode = "CS-101", Credits = 3, CurrentGrade = "B" });
 
-        var sent = Assert.Single(handler.Requests);
+        RecordedRequest sent = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Put, sent.Method);
         Assert.Equal("/api/courses/5", sent.Path);
     }
@@ -144,8 +144,8 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveCourseAsync_SendsOnlyTheFieldsTheApiAccepts_InCamelCase()
     {
-        var handler = StubHttpMessageHandler.Always(HttpStatusCode.Created, """{"id":9,"name":"Web Dev","courseCode":"CS-150","credits":3,"currentGrade":"A","gradePoints":4.0}""");
-        var repository = CreateRepository(handler);
+        StubHttpMessageHandler handler = StubHttpMessageHandler.Always(HttpStatusCode.Created, """{"id":9,"name":"Web Dev","courseCode":"CS-150","credits":3,"currentGrade":"A","gradePoints":4.0}""");
+        ApiCourseRepository repository = CreateRepository(handler);
 
         await repository.SaveCourseAsync(new Course
         {
@@ -153,8 +153,8 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
             Assignments = { NewAssignment("should not be sent") }
         });
 
-        using var body = JsonDocument.Parse(Assert.Single(handler.Requests).Body);
-        var propertyNames = body.RootElement.EnumerateObject().Select(property => property.Name).Order().ToList();
+        using JsonDocument body = JsonDocument.Parse(Assert.Single(handler.Requests).Body);
+        List<string> propertyNames = body.RootElement.EnumerateObject().Select(property => property.Name).Order().ToList();
         Assert.Equal(new[] { "courseCode", "credits", "currentGrade", "instructor", "name" }, propertyNames);
         Assert.DoesNotContain("should not be sent", Assert.Single(handler.Requests).Body);
     }
@@ -162,12 +162,12 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveCourseAsync_ABlankInstructor_IsSentAsNull()
     {
-        var handler = StubHttpMessageHandler.Always(HttpStatusCode.Created, """{"id":9,"name":"Web Dev","courseCode":"CS-150","credits":3,"currentGrade":"A","gradePoints":4.0}""");
-        var repository = CreateRepository(handler);
+        StubHttpMessageHandler handler = StubHttpMessageHandler.Always(HttpStatusCode.Created, """{"id":9,"name":"Web Dev","courseCode":"CS-150","credits":3,"currentGrade":"A","gradePoints":4.0}""");
+        ApiCourseRepository repository = CreateRepository(handler);
 
         await repository.SaveCourseAsync(new Course { Name = "Web Dev", CourseCode = "CS-150", Instructor = "   ", Credits = 3, CurrentGrade = "A" });
 
-        using var body = JsonDocument.Parse(Assert.Single(handler.Requests).Body);
+        using JsonDocument body = JsonDocument.Parse(Assert.Single(handler.Requests).Body);
         Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("instructor").ValueKind);
     }
 
@@ -175,10 +175,10 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     public async Task SaveCourseAsync_GivesTheSavedCourseItsPhoneAssignmentsBack()
     {
         await _assignmentStore.AddAsync(5, new[] { NewAssignment("Lab 4") });
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK,
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK,
             """{"id":5,"name":"Renamed","courseCode":"CS-101","credits":3,"currentGrade":"B","gradePoints":3.0}"""));
 
-        var saved = await repository.SaveCourseAsync(new Course { ID = 5, Name = "Renamed", CourseCode = "CS-101", Credits = 3, CurrentGrade = "B" });
+        Course saved = await repository.SaveCourseAsync(new Course { ID = 5, Name = "Renamed", CourseCode = "CS-101", Credits = 3, CurrentGrade = "B" });
 
         Assert.Equal("Lab 4", Assert.Single(saved.Assignments).Title);
     }
@@ -186,9 +186,9 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveCourseAsync_AnAnswerWithNoCourse_IsAFriendlyError()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, "null"));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK, "null"));
 
-        var exception = await Assert.ThrowsAsync<ApiRequestException>(() =>
+        ApiRequestException exception = await Assert.ThrowsAsync<ApiRequestException>(() =>
             repository.SaveCourseAsync(new Course { Name = "X", CourseCode = "X-1", CurrentGrade = "A" }));
 
         Assert.Contains("not with the saved course", exception.Message);
@@ -197,10 +197,10 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveCourseAsync_DuplicateCode_Shows409Detail()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.Conflict,
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.Conflict,
             """{"detail":"A course with code 'CS-101' already exists."}"""));
 
-        var exception = await Assert.ThrowsAsync<ApiValidationException>(() =>
+        ApiValidationException exception = await Assert.ThrowsAsync<ApiValidationException>(() =>
             repository.SaveCourseAsync(new Course { Name = "X", CourseCode = "CS-101", CurrentGrade = "A" }));
 
         Assert.Equal("A course with code 'CS-101' already exists.", exception.Message);
@@ -209,7 +209,7 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveCourseAsync_NotLoggedIn_ThrowsSoRunWriteAsyncCanOpenTheLoginPage()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.Unauthorized));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.Unauthorized));
 
         await Assert.ThrowsAsync<AuthenticationRequiredException>(() =>
             repository.SaveCourseAsync(new Course { Name = "X", CourseCode = "X-1", CurrentGrade = "A" }));
@@ -220,11 +220,11 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task DeleteCourseAsync_SendsADeleteForThatCourse()
     {
-        var handler = StubHttpMessageHandler.Always(HttpStatusCode.NoContent);
+        StubHttpMessageHandler handler = StubHttpMessageHandler.Always(HttpStatusCode.NoContent);
 
         await CreateRepository(handler).DeleteCourseAsync(5);
 
-        var sent = Assert.Single(handler.Requests);
+        RecordedRequest sent = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Delete, sent.Method);
         Assert.Equal("/api/courses/5", sent.Path);
     }
@@ -245,9 +245,9 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     public async Task DeleteCourseAsync_WhenTheServerRefuses_KeepsThePhoneAssignments()
     {
         await _assignmentStore.AddAsync(5, new[] { NewAssignment("Lab 4") });
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.NotFound));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.NotFound));
 
-        var exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => repository.DeleteCourseAsync(5));
+        ApiRequestException exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => repository.DeleteCourseAsync(5));
 
         Assert.Contains("no longer exists", exception.Message);
         Assert.Single(await _assignmentStore.GetAsync(5));
@@ -256,7 +256,7 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task DeleteCourseAsync_NotLoggedIn_Throws401()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.Unauthorized));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.Unauthorized));
 
         await Assert.ThrowsAsync<AuthenticationRequiredException>(() => repository.DeleteCourseAsync(5));
     }
@@ -266,11 +266,11 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveAssignmentsLocalAsync_StampsTheCourseId_AndNeverCallsTheApi()
     {
-        var handler = StubHttpMessageHandler.Always(HttpStatusCode.OK);
-        var repository = CreateRepository(handler);
-        var assignment = NewAssignment("Lab 4");
+        StubHttpMessageHandler handler = StubHttpMessageHandler.Always(HttpStatusCode.OK);
+        ApiCourseRepository repository = CreateRepository(handler);
+        Assignment assignment = NewAssignment("Lab 4");
 
-        var result = await repository.SaveAssignmentsLocalAsync(5, new[] { assignment });
+        AssignmentImportResult result = await repository.SaveAssignmentsLocalAsync(5, new[] { assignment });
 
         Assert.Equal(1, result.AddedCount);
         Assert.Equal(5, assignment.CourseID);
@@ -280,11 +280,11 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
     [Fact]
     public async Task SaveAssignmentsLocalAsync_SkipsDuplicates_AndGetAssignmentsLocalAsyncSeesTheRest()
     {
-        var repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK));
+        ApiCourseRepository repository = CreateRepository(StubHttpMessageHandler.Always(HttpStatusCode.OK));
         await repository.SaveAssignmentsLocalAsync(5, new[] { NewAssignment("Lab 4") });
 
-        var result = await repository.SaveAssignmentsLocalAsync(5, new[] { NewAssignment("Lab 4"), NewAssignment("Lab 5") });
-        var stored = await repository.GetAssignmentsLocalAsync(5);
+        AssignmentImportResult result = await repository.SaveAssignmentsLocalAsync(5, new[] { NewAssignment("Lab 4"), NewAssignment("Lab 5") });
+        List<Assignment> stored = await repository.GetAssignmentsLocalAsync(5);
 
         Assert.Equal(1, result.AddedCount);
         Assert.Equal(1, result.SkippedCount);

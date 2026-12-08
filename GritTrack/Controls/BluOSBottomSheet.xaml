@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- one shared popup card — dims the background, slides a rounded card
+<!-- one shared popup card, dims the background, slides a rounded card
      up from the bottom. every page hands it a title + content instead
      of copy-pasting this markup -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"

@@ -89,21 +89,24 @@ GritTrack/
 ├── Pages/          # XAML application pages
 ├── Platforms/      # Platform-specific startup and configuration
 ├── Resources/      # Fonts, images, styles, and app assets
-├── Services/       # GPA calculation, repositories, and theme services
-└── Utilities/      # Shared helper functionality
+├── Services/       # GPA math, the what-if simulator, repositories, offline sync, photos, reminders
+└── Utilities/      # XAML converters
 ```
+
+The full map (what lives where, and the house rules for adding code) is in [docs/code-layout.md](docs/code-layout.md).
 
 Important application components include:
 
 - `MauiProgram.cs`: configures the MAUI application and dependency injection.
-- `AppShell.xaml` - hosts the bottom tab bar (Courses and Mid-State Hub). The Courses tab title comes from `AppShellViewModel`. Pushed pages are registered in `AppShell.xaml.cs` using the names in `Services/Routes.cs`.
+- `AppShell.xaml`: hosts the bottom tab bar (Courses and Mid-State Hub). The Courses tab title comes from `AppShellViewModel`. Pushed pages are registered in `AppShell.xaml.cs` using the names in `Services/Routes.cs`.
 - `INavigationService` / `ShellNavigationService`: the only place that talks to `Shell`. Page models call it to navigate and show alerts, so the pages themselves have no navigation code.
-- `CourseListPageModel`: manages courses, starting GPA data, GPA recalculation, course search, the what-if GPA simulator, and course actions.
-- `CourseListPageModelServices` - one bag holding the login, sync, photo and reminder services so `CourseListPageModel` keeps its constructor short.
-- `MidStateHubPageModel` - the Mid-State Hub tab: portal links, course picker, and the syllabus importer.
+- `CourseListPageModel`: manages courses, starting GPA data, GPA recalculation, course search, the what-if simulator panel, and course actions.
+- `CourseListPageModelServices`: one bag holding the login, sync, photo and reminder services so `CourseListPageModel` keeps its constructor short.
+- `MidStateHubPageModel`: the Mid-State Hub tab: portal links, course picker, and the syllabus importer.
 - `ValidatedField` / `ErrorBanner` (in `Controls/`): the shared form box with pink error state and the big error card.
 - `SimulatedAssignmentItem`: one upcoming assignment and its expected score in the what-if simulator.
-- `GpaCalculatorService`: calculates GPA values and academic status.
+- `GpaCalculatorService`: calculates GPA values and academic status. The PTK lines (3.5 to get in, 3.0 to stay in) live here.
+- `GpaSimulatorService`: the what-if simulator math (your real graded points plus the slider scores, per course). Pulled out of the page model so it has its own tests.
 - `ICourseRepository`: abstracts course storage.
 - `IGpaProfileRepository`: abstracts starting GPA storage.
 - `ThemeService`: updates the application theme according to GPA status.
@@ -244,7 +247,6 @@ Courses now live behind the **GritTrack API** (`GritTrack.Api`). The app talks t
 - The login token is stored with `SecureStorage`. Trying to add, edit or drop a course while signed out opens the sign in page and then finishes the action.
 - The starting GPA (`IGpaProfileRepository`) is still in memory and resets when the app fully restarts.
 - Imported assignments are saved on the phone in `local-assignments.json` (`LocalAssignmentStore`, via `ICourseRepository.SaveAssignmentsLocalAsync`) because the API doesn't store them yet.
-- `InMemoryCourseRepository` is still in `Services/` for tests but is no longer registered in `MauiProgram.cs`.
 - Offline mode keeps two more files on the phone: `courses-cache.json` (the last course list from the server) and `pending-changes.json` (changes waiting to sync). `OfflineCourseRepository` sits in front of `ApiCourseRepository` and is what the app gets when it asks for `ICourseRepository`.
 - Assignment photos are copied into an `assignment-photos` folder in the app's own storage. Only the file name is saved on the assignment.
 
@@ -263,6 +265,8 @@ This structure makes it easier to add features such as persistent local storage,
 ## Development Notes
 
 - The project uses nullable reference types and implicit usings.
+- No `var`. `.editorconfig` in the repo root flags it in Visual Studio and VS Code, so the real type always goes on the left.
+- Every class and public member has a `/// <summary>`, and longer files are split up with `// /* ---------- section ---------- */` headers.
 - XAML source generation is enabled in the project file.
 - Custom fonts are included under `GritTrack/Resources/Fonts`.
 - Debug logging is enabled through `Microsoft.Extensions.Logging.Debug` in debug builds.
@@ -277,7 +281,7 @@ dotnet test GritTrack.App.Tests/GritTrack.App.Tests.csproj
 ```
 
 - `GritTrack.Api.Tests` covers the API, the SQL Server code and migrations, and the Postman files. The tests that need a real SQL Server use LocalDB and skip themselves if it is not installed.
-- `GritTrack.App.Tests` covers the app's sign in, token handling, API client, local assignment storage, offline mode and sync, and reminder timing. It compiles the app's real source files, so it does not need an emulator.
+- `GritTrack.App.Tests` covers the app's sign in, token handling, API client, local assignment storage, offline mode and sync, reminder timing, the GPA math and the what-if simulator. It compiles the app's real source files, so it does not need an emulator.
 
 GitHub runs both of these on every pull request (`.github/workflows/ci.yml`). The MAUI app itself isn't built there.
 

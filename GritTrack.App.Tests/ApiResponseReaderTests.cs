@@ -13,10 +13,10 @@ public class ApiResponseReaderTests
     [Fact]
     public async Task SendAsync_ReturnsTheResponse_WhenTheServerAnswers()
     {
-        using var client = TestApi.CreateClient(StubHttpMessageHandler.Always(HttpStatusCode.OK, "[]"));
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
+        using HttpClient client = TestApi.CreateClient(StubHttpMessageHandler.Always(HttpStatusCode.OK, "[]"));
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
 
-        using var response = await ApiResponseReader.SendAsync(client, request);
+        using HttpResponseMessage response = await ApiResponseReader.SendAsync(client, request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -24,10 +24,10 @@ public class ApiResponseReaderTests
     [Fact]
     public async Task SendAsync_TurnsADeadNetwork_IntoAFriendlyMessage()
     {
-        using var client = TestApi.CreateClient(StubHttpMessageHandler.Throwing(new HttpRequestException("connection refused")));
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
+        using HttpClient client = TestApi.CreateClient(StubHttpMessageHandler.Throwing(new HttpRequestException("connection refused")));
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
 
-        var exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => ApiResponseReader.SendAsync(client, request));
+        ApiRequestException exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => ApiResponseReader.SendAsync(client, request));
 
         Assert.Equal("Couldn't reach the GritTrack server. Check that the API is running and try again.", exception.Message);
     }
@@ -35,10 +35,10 @@ public class ApiResponseReaderTests
     [Fact]
     public async Task SendAsync_TurnsATimeout_IntoTheSameFriendlyMessage()
     {
-        using var client = TestApi.CreateClient(StubHttpMessageHandler.Throwing(new TaskCanceledException("timed out")));
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
+        using HttpClient client = TestApi.CreateClient(StubHttpMessageHandler.Throwing(new TaskCanceledException("timed out")));
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
 
-        var exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => ApiResponseReader.SendAsync(client, request));
+        ApiRequestException exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => ApiResponseReader.SendAsync(client, request));
 
         Assert.Contains("Couldn't reach the GritTrack server", exception.Message);
     }
@@ -47,8 +47,8 @@ public class ApiResponseReaderTests
     public async Task SendAsync_LeavesUnexpectedErrorsAlone()
     {
         // only network trouble gets the friendly message. a real bug should still blow up loudly
-        using var client = TestApi.CreateClient(StubHttpMessageHandler.Throwing(new InvalidOperationException("bug")));
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
+        using HttpClient client = TestApi.CreateClient(StubHttpMessageHandler.Throwing(new InvalidOperationException("bug")));
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => ApiResponseReader.SendAsync(client, request));
     }
@@ -61,9 +61,9 @@ public class ApiResponseReaderTests
     [InlineData(HttpStatusCode.NoContent)]
     public async Task EnsureSuccessAsync_DoesNothing_ForAnySuccessStatus(HttpStatusCode statusCode)
     {
-        using var response = StubHttpMessageHandler.JsonResponse(statusCode);
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(statusCode);
 
-        var exception = await Record.ExceptionAsync(() => ApiResponseReader.EnsureSuccessAsync(response));
+        Exception exception = await Record.ExceptionAsync(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.Null(exception);
     }
@@ -71,9 +71,9 @@ public class ApiResponseReaderTests
     [Fact]
     public async Task EnsureSuccessAsync_Unauthorized_MeansPleaseLogIn()
     {
-        using var response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.Unauthorized);
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.Unauthorized);
 
-        var exception = await Assert.ThrowsAsync<AuthenticationRequiredException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        AuthenticationRequiredException exception = await Assert.ThrowsAsync<AuthenticationRequiredException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.Equal("Sign in to make changes.", exception.Message);
     }
@@ -85,9 +85,9 @@ public class ApiResponseReaderTests
             {"title":"One or more validation errors occurred.","status":400,
              "errors":{"name":["Course name is required."],"credits":["Credits has to be between 0 and 6.","Credits is not a number."]}}
             """;
-        using var response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.BadRequest, body);
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.BadRequest, body);
 
-        var exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        ApiValidationException exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.Equal(
             new[] { "Course name is required.", "Credits has to be between 0 and 6.", "Credits is not a number." },
@@ -99,9 +99,9 @@ public class ApiResponseReaderTests
     public async Task EnsureSuccessAsync_BadRequest_SkipsBlankMessages()
     {
         const string body = """{"errors":{"name":["", "   ", "Course name is required."]}}""";
-        using var response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.BadRequest, body);
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.BadRequest, body);
 
-        var exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        ApiValidationException exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.Equal(new[] { "Course name is required." }, exception.Messages);
     }
@@ -114,9 +114,9 @@ public class ApiResponseReaderTests
     [InlineData("""{"errors":"a string, not an object"}""")]
     public async Task EnsureSuccessAsync_BadRequest_FallsBackToAGenericLine_WhenTheBodyIsNotWhatWeExpect(string body)
     {
-        using var response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.BadRequest, body);
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.BadRequest, body);
 
-        var exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        ApiValidationException exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.Equal(new[] { "Some of the course details aren't valid." }, exception.Messages);
     }
@@ -125,9 +125,9 @@ public class ApiResponseReaderTests
     public async Task EnsureSuccessAsync_Conflict_UsesTheDetailSentence()
     {
         const string body = """{"title":"Duplicate course code","status":409,"detail":"A course with code 'CS-101' already exists."}""";
-        using var response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.Conflict, body);
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.Conflict, body);
 
-        var exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        ApiValidationException exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.Equal("A course with code 'CS-101' already exists.", exception.Message);
     }
@@ -135,9 +135,9 @@ public class ApiResponseReaderTests
     [Fact]
     public async Task EnsureSuccessAsync_Conflict_FallsBackToTheCourseCodeLine()
     {
-        using var response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.Conflict, "{}");
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.Conflict, "{}");
 
-        var exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        ApiValidationException exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.Equal("That course code is already in use.", exception.Message);
     }
@@ -145,9 +145,9 @@ public class ApiResponseReaderTests
     [Fact]
     public async Task EnsureSuccessAsync_NotFound_TellsMeToRefresh()
     {
-        using var response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.NotFound);
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.NotFound);
 
-        var exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        ApiRequestException exception = await Assert.ThrowsAnyAsync<ApiRequestException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.IsNotType<ApiValidationException>(exception);
         Assert.Equal("That course no longer exists. Pull down to refresh the list.", exception.Message);
@@ -160,9 +160,9 @@ public class ApiResponseReaderTests
     [InlineData(HttpStatusCode.Forbidden, "403")]
     public async Task EnsureSuccessAsync_AnythingElse_ShowsTheStatusNumberAndAsksToTryAgain(HttpStatusCode statusCode, string expectedNumber)
     {
-        using var response = StubHttpMessageHandler.JsonResponse(statusCode);
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(statusCode);
 
-        var exception = await Assert.ThrowsAsync<ApiRequestException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        ApiRequestException exception = await Assert.ThrowsAsync<ApiRequestException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.Contains($"error {expectedNumber}", exception.Message);
         Assert.Contains("Try again", exception.Message);
@@ -172,9 +172,9 @@ public class ApiResponseReaderTests
     public async Task EnsureSuccessAsync_NeverShowsTheServerBodyForOtherErrors()
     {
         // a 500 body can hold stack traces and connection strings, none of that belongs on a phone screen
-        using var response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.InternalServerError, """{"detail":"Server=db;Password=hunter2"}""");
+        using HttpResponseMessage response = StubHttpMessageHandler.JsonResponse(HttpStatusCode.InternalServerError, """{"detail":"Server=db;Password=hunter2"}""");
 
-        var exception = await Assert.ThrowsAsync<ApiRequestException>(() => ApiResponseReader.EnsureSuccessAsync(response));
+        ApiRequestException exception = await Assert.ThrowsAsync<ApiRequestException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
         Assert.DoesNotContain("hunter2", exception.Message);
     }
@@ -184,7 +184,7 @@ public class ApiResponseReaderTests
     [Fact]
     public void ValidationException_IsAlsoARequestException_SoOneCatchHandlesBoth()
     {
-        var exception = new ApiValidationException(new[] { "a", "b" });
+        ApiValidationException exception = new ApiValidationException(new[] { "a", "b" });
 
         Assert.IsAssignableFrom<ApiRequestException>(exception);
         Assert.Equal($"a{Environment.NewLine}b", exception.Message);
@@ -202,7 +202,7 @@ public class ApiResponseReaderTests
     [Fact]
     public void JsonOptions_UseCamelCase_LikeTheApiDoes()
     {
-        var json = System.Text.Json.JsonSerializer.Serialize(new { CourseCode = "CS-101" }, ApiResponseReader.JsonOptions);
+        string json = System.Text.Json.JsonSerializer.Serialize(new { CourseCode = "CS-101" }, ApiResponseReader.JsonOptions);
 
         Assert.Equal("""{"courseCode":"CS-101"}""", json);
     }

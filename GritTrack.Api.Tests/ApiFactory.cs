@@ -12,6 +12,7 @@ internal class ApiFactory : WebApplicationFactory<Program>
     public const string DemoUserName = "demo"; // matches Auth:DemoUserName in appsettings.json
     public const string DemoPassword = "test-only-password";
 
+    /// <summary>Sets the test settings before the API boots: JSON data, auth on, test-only key and password.</summary>
     static ApiFactory()
     {
         // env vars beat every other config source, so the test values always win
@@ -21,6 +22,7 @@ internal class ApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("Auth__DemoPassword", DemoPassword);
     }
 
+    /// <summary>Runs the API as "Testing" and swaps in the in-memory repo.</summary>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // not "Development", so the dev machine's user-secrets never get loaded
@@ -29,8 +31,8 @@ internal class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             // swap the JSON-file repo for the in-memory one
-            var realRepositories = services.Where(descriptor => descriptor.ServiceType == typeof(ICourseRepository)).ToList();
-            foreach (var descriptor in realRepositories)
+            List<ServiceDescriptor> realRepositories = services.Where(descriptor => descriptor.ServiceType == typeof(ICourseRepository)).ToList();
+            foreach (ServiceDescriptor? descriptor in realRepositories)
                 services.Remove(descriptor);
 
             services.AddSingleton<ICourseRepository, InMemoryCourseRepository>();

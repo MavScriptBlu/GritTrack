@@ -7,15 +7,24 @@ using GritTrack.Services.Reminders;
 
 namespace GritTrack.PageModels
 {
+    /// <summary>
+    /// The course page: one course's info and its assignments, plus the assignment card
+    /// (photo, reminder, done), edit, and delete with a confirm step.
+    /// </summary>
     public class CourseDetailPageModel : BaseViewModel, IQueryAttributable
     {
+        // /* ---------- services this page leans on ---------- */
+
         private readonly INavigationService _navigation;
         private readonly ICourseRepository _courseRepository;
         private readonly IAuthService _authService;
         private readonly IPhotoService _photoService;
         private readonly IReminderService _reminderService;
 
+        // /* ---------- the course and page state ---------- */
+
         private Course _course = new();
+        /// <summary>The course being shown. Starts empty until Shell hands one over.</summary>
         public Course Course
         {
             get => _course;
@@ -23,6 +32,7 @@ namespace GritTrack.PageModels
         }
 
         private bool _isConfirmingDelete;
+        /// <summary>True while the "are you sure?" delete card is open.</summary>
         public bool IsConfirmingDelete
         {
             get => _isConfirmingDelete;
@@ -30,6 +40,7 @@ namespace GritTrack.PageModels
         }
 
         private bool _isBusy;
+        /// <summary>True while a delete is on its way, so it can't fire twice.</summary>
         public bool IsBusy
         {
             get => _isBusy;
@@ -37,6 +48,7 @@ namespace GritTrack.PageModels
         }
 
         private string _errorMessage = string.Empty;
+        /// <summary>What went wrong with the delete, in plain words.</summary>
         public string ErrorMessage
         {
             get => _errorMessage;
@@ -47,17 +59,24 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>True when there's an error to show.</summary>
         public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-        // ---- assignments on this course ----
+        // /* ---------- assignments on this course ---------- */
 
+        /// <summary>One row per assignment, soonest due first.</summary>
         public ObservableCollection<AssignmentRowItem> Assignments { get; } = new();
 
+        /// <summary>True when the course has assignments to list.</summary>
         public bool HasAssignments => Assignments.Count > 0;
+        /// <summary>True when it has none, so the page can show an empty message instead.</summary>
         public bool HasNoAssignments => Assignments.Count == 0;
+
+        // /* ---------- the assignment card ---------- */
 
         // the assignment whose card is open (photo, reminder, done)
         private AssignmentRowItem? _selectedAssignment;
+        /// <summary>The assignment whose card is open (photo, reminder, done).</summary>
         public AssignmentRowItem? SelectedAssignment
         {
             get => _selectedAssignment;
@@ -65,6 +84,7 @@ namespace GritTrack.PageModels
         }
 
         private bool _isAssignmentSheetOpen;
+        /// <summary>True while the assignment card is open.</summary>
         public bool IsAssignmentSheetOpen
         {
             get => _isAssignmentSheetOpen;
@@ -73,6 +93,7 @@ namespace GritTrack.PageModels
 
         // true while the camera, gallery or a save is in progress
         private bool _isSheetBusy;
+        /// <summary>True while the camera, gallery or a save is going, so the card's buttons don't stack up.</summary>
         public bool IsSheetBusy
         {
             get => _isSheetBusy;
@@ -81,6 +102,7 @@ namespace GritTrack.PageModels
 
         // what just happened on the card, good or bad ("Photo saved.", "Camera access is off...")
         private string _sheetMessage = string.Empty;
+        /// <summary>The line on the card saying what just happened, good or bad.</summary>
         public string SheetMessage
         {
             get => _sheetMessage;
@@ -91,26 +113,44 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>True when there's a card message to show.</summary>
         public bool HasSheetMessage => !string.IsNullOrEmpty(SheetMessage);
 
+        // /* ---------- buttons ---------- */
+
+        /// <summary>Opens the card for the tapped assignment.</summary>
         public RelayCommand<AssignmentRowItem> OpenAssignmentCommand { get; }
+        /// <summary>Closes the assignment card.</summary>
         public RelayCommand CloseAssignmentCommand { get; }
+        /// <summary>Takes a new photo with the camera.</summary>
         public RelayCommand TakePhotoCommand { get; }
+        /// <summary>Picks a photo from the gallery.</summary>
         public RelayCommand PickPhotoCommand { get; }
+        /// <summary>Takes the photo off the assignment.</summary>
         public RelayCommand RemovePhotoCommand { get; }
+        /// <summary>Turns the due date reminder on or off.</summary>
         public RelayCommand ToggleReminderCommand { get; }
+        /// <summary>Marks the assignment done or not done.</summary>
         public RelayCommand ToggleDoneCommand { get; }
 
-        /// <summary>True when someone is logged in. the grade row hides when nobody is, same as the course list.</summary>
+        /// <summary>True when someone is logged in. The grade row hides when nobody is, same as the course list.</summary>
         public bool IsSignedIn => _authService.IsSignedIn;
 
+        /// <summary>The back button.</summary>
         public RelayCommand GoBackCommand { get; }
+        /// <summary>Opens the edit form with this course filled in.</summary>
         public RelayCommand EditCommand { get; }
 
+        /// <summary>Opens the "are you sure?" card. Doesn't delete anything yet.</summary>
         public RelayCommand DeleteCommand { get; }
+        /// <summary>Yes, delete it for real.</summary>
         public RelayCommand ConfirmDeleteCommand { get; }
+        /// <summary>Never mind, close the card.</summary>
         public RelayCommand CancelDeleteCommand { get; }
 
+        // /* ---------- setup ---------- */
+
+        /// <summary>Takes the services and wires up every button.</summary>
         public CourseDetailPageModel(INavigationService navigation, ICourseRepository courseRepository, IAuthService authService, IPhotoService photoService, IReminderService reminderService)
         {
             _navigation = navigation;
@@ -152,6 +192,7 @@ namespace GritTrack.PageModels
             CancelDeleteCommand = new RelayCommand(() => IsConfirmingDelete = false);
         }
 
+        /// <summary>Shell calls this when the page opens. Grabs the course it was handed and lists its assignments.</summary>
         public void ApplyQueryAttributes(IDictionary<string, object> query)
         {
             if (query.TryGetValue(QueryKeys.Course, out object? value) && value is Course course)
@@ -161,8 +202,9 @@ namespace GritTrack.PageModels
             }
         }
 
-        // ---- only listen to login changes while the page is on screen ----
-        // the auth service lives for the whole app, but this page model is made fresh
+        // /* ---------- only listen to login changes while the page is on screen ---------- */
+
+        // the login service lives for the whole app, but this page model is made fresh
         // every time a course opens. if it never unhooks, every old page stays stuck in memory
 
         private bool _isListening;
@@ -190,8 +232,10 @@ namespace GritTrack.PageModels
             _isListening = false;
         }
 
+        /// <summary>Sign in flipped, so the grade row shows or hides.</summary>
         private void OnSignInChanged(object? sender, EventArgs eventArgs) => OnPropertyChanged(nameof(IsSignedIn));
 
+        /// <summary>Fills the list from the course, soonest due first.</summary>
         private void ShowAssignments()
         {
             Assignments.Clear();
@@ -202,7 +246,12 @@ namespace GritTrack.PageModels
             OnPropertyChanged(nameof(HasNoAssignments));
         }
 
-        // getPhoto is either "open the camera" or "open the gallery"
+        // /* ---------- assignment card actions ---------- */
+
+        /// <summary>
+        /// Gets a photo and attaches it to the open assignment. getPhoto is either
+        /// "open the camera" or "open the gallery". Rolls back if the save fails.
+        /// </summary>
         private async Task AttachPhotoAsync(Func<Task<PhotoResult>> getPhoto)
         {
             AssignmentRowItem? row = SelectedAssignment;
@@ -250,6 +299,7 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>Takes the photo off the open assignment and deletes the file once that's saved.</summary>
         private async Task RemovePhotoAsync()
         {
             AssignmentRowItem? row = SelectedAssignment;
@@ -272,6 +322,7 @@ namespace GritTrack.PageModels
             SheetMessage = "Photo removed.";
         }
 
+        /// <summary>Turns the open assignment's reminder on or off, keeping the phone and the saved file in step.</summary>
         private async Task ToggleReminderAsync()
         {
             AssignmentRowItem? row = SelectedAssignment;
@@ -323,6 +374,7 @@ namespace GritTrack.PageModels
             }
         }
 
+        /// <summary>Flips the open assignment between done and not done, and drops its reminder once it's done.</summary>
         private async Task ToggleDoneAsync()
         {
             AssignmentRowItem? row = SelectedAssignment;
@@ -374,6 +426,9 @@ namespace GritTrack.PageModels
             }
         }
 
+        // /* ---------- deleting the course ---------- */
+
+        /// <summary>Deletes the course (asking for a login if needed), cleans up its reminders and photos, and goes back.</summary>
         private async Task DeleteAsync()
         {
             if (IsBusy)

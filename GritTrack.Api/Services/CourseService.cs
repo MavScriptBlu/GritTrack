@@ -1,8 +1,3 @@
-// ============================================================================
-// CourseService - business logic for courses lives here
-// grade calculations, validation, the stuff controllers shouldn't do
-// ============================================================================
-
 using GritTrack.Api.DTOs;
 using GritTrack.Api.Models;
 using GritTrack.Api.Repositories;
@@ -11,8 +6,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GritTrack.Api.Services;
 
+/// <summary>
+/// Business logic for courses lives here.
+/// Grade calculations, the duplicate code check, the stuff controllers shouldn't do.
+/// </summary>
 public class CourseService : ICourseService
 {
+    // /* ---------- setup ---------- */
+
     private readonly ICourseRepository _repository;
 
     // same grade table the MAUI app uses - keep these in sync or GPA goes wonky
@@ -27,13 +28,16 @@ public class CourseService : ICourseService
 
     private readonly ILogger<CourseService> _logger;
 
+    /// <summary>Gets the repository (JSON or SQL, it doesn't care which) and a logger.</summary>
     public CourseService(ICourseRepository repository, ILogger<CourseService> logger)
     {
         _repository = repository;
         _logger = logger;
     }
 
-    // get all courses, optionally filter by grade letter
+    // /* ---------- reads ---------- */
+
+    /// <summary>Gets all courses, optionally filtered by grade letter.</summary>
     public async Task<List<Course>> GetCoursesAsync(string? grade, CancellationToken cancellationToken)
     {
         List<Course> courses = await _repository.GetAllAsync(cancellationToken);
@@ -48,11 +52,13 @@ public class CourseService : ICourseService
         return courses;
     }
 
-    // straightforward lookup by id
+    /// <summary>Straightforward lookup by id.</summary>
     public Task<Course?> GetCourseByIdAsync(int id, CancellationToken cancellationToken)
         => _repository.GetByIdAsync(id, cancellationToken);
 
-    // create course - but check for duplicate course codes first
+    // /* ---------- writes ---------- */
+
+    /// <summary>Creates a course, but checks for a duplicate course code first.</summary>
     public async Task<(SaveCourseOutcome Outcome, Course? Course)> CreateCourseAsync(CourseRequestDto request, CancellationToken cancellationToken)
     {
         // no two courses can have the same code - that's our uniqueness rule
@@ -85,7 +91,7 @@ public class CourseService : ICourseService
         }
     }
 
-    // update course - 404 if not found, 409 if code would collide with another course
+    /// <summary>Updates a course. NotFound if it's gone, DuplicateCourseCode if the code would collide with another course.</summary>
     public async Task<(SaveCourseOutcome Outcome, Course? Course)> UpdateCourseAsync(int id, CourseRequestDto request, CancellationToken cancellationToken)
     {
         Course? existing = await _repository.GetByIdAsync(id, cancellationToken);
@@ -117,7 +123,7 @@ public class CourseService : ICourseService
         }
     }
 
-    // delete course - grab info first so we can log what got deleted
+    /// <summary>Deletes a course. Grabs its info first so we can log what got deleted.</summary>
     public async Task<bool> DeleteCourseAsync(int id, CancellationToken cancellationToken)
     {
         Course? existing = await _repository.GetByIdAsync(id, cancellationToken);
@@ -132,16 +138,20 @@ public class CourseService : ICourseService
         return deleted;
     }
 
-    // SQL Server says 2601 (unique index) or 2627 (unique constraint) when two rows would share a course code.
-    // any other save failure is NOT a duplicate, so it's left alone and comes out as a normal server error
+    // /* ---------- helpers ---------- */
+
+    /// <summary>
+    /// SQL Server says 2601 (unique index) or 2627 (unique constraint) when two rows would share a course code.
+    /// Any other save failure is NOT a duplicate, so it's left alone and comes out as a normal server error.
+    /// </summary>
     private static bool IsDuplicateKey(DbUpdateException exception)
         => exception.InnerException is SqlException { Number: 2601 or 2627 };
 
-    // sanitize for logging - prevent log injection via control chars
+    /// <summary>Cleans text before it goes in the log: strips hidden control characters so nobody can fake extra log lines.</summary>
     private static string ForLog(string text)
         => new(text.Where(character => !char.IsControl(character)).ToArray());
 
-    // letter grade to GPA points - unknown grades = 0 (harsh but fair)
+    /// <summary>Letter grade to GPA points. Unknown grades = 0 (harsh but fair).</summary>
     private static double GetGradePoints(string letterGrade)
         => GradeTable.TryGetValue(letterGrade.Trim(), out double points) ? points : 0.0;
 }

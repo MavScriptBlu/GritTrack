@@ -5,20 +5,19 @@
 
 namespace GritTrack.WinUI
 {
-    /// <summary>
-    /// Provides application-specific behavior to supplement the default Application class.
-    /// </summary>
+    /// <summary>Windows startup boilerplate. It just hands off to MauiProgram so Windows runs the same app as everyone else.</summary>
     public partial class App : MauiWinUIApplication
     {
         /// <summary>
-        /// Initializes the singleton application object.  This is the first line of authored code
-        /// executed, and as such is the logical equivalent of main() or WinMain().
+        /// Sets up the one app object. This is the very first of our code that runs on Windows,
+        /// so it's the Windows version of a Main method.
         /// </summary>
         public App()
         {
             this.InitializeComponent();
         }
 
+        /// <summary>Builds the shared app from MauiProgram.</summary>
         protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
     }
 

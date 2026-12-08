@@ -24,7 +24,7 @@
     <Color x:Key="PastelMint">#9fe0bd</Color>
     <Color x:Key="PastelButter">#f2e3a6</Color>
     <Color x:Key="PastelPeach">#ffcfa6</Color>
-    <!-- DYNAMIC resource — Starting/fallback value only.
+    <!-- DYNAMIC resource, Starting/fallback value only.
     ThemeService overwrites this key at runtime as GPA status changes
     (Mint when Safe, Butter on Watch, Pink when AtRisk).
     Every {DynamicResource AccentColor} binding repaints live. -->

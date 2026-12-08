@@ -4,12 +4,13 @@ using System.Globalization;
 namespace GritTrack.Utilities
 {
     /// <summary>
-    /// The one required IValueConverter: takes a GpaStatus enum from the
-    /// ViewModel and turns it into a Color the View can use for a status
-    /// card — the View never needs to know what "Safe/Watch/AtRisk" means.
+    /// The one required converter: takes a GpaStatus from the page model
+    /// and turns it into a color the page can use for a status card.
+    /// That way the page never needs to know what "Safe/Watch/AtRisk" means.
     /// </summary>
     public class GpaStatusToColorConverter : IValueConverter
     {
+        /// <summary>Picks the card color for a GPA status. Anything that isn't a status gets gray.</summary>
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             if (value is not GpaStatus status)
@@ -24,9 +25,10 @@ namespace GritTrack.Utilities
             };
         }
 
+        /// <summary>Never used. The status gets worked out from the grades, the screen never sets it.</summary>
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
-            throw new NotImplementedException("One-way converter — status is derived, never set from the UI.");
+            throw new NotImplementedException("One-way converter: status is derived, never set from the UI.");
         }
     }
 }
