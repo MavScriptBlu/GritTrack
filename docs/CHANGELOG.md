@@ -4,12 +4,13 @@
 
 ### Removed
 
-- Took my how-to guides out of the repo: `docs/final-project-video-script.md`, `docs/testing.md` and `docs/run-it-end-to-end.md`. I keep those for myself now, so the repo is just the app and the docs about the code.
+- Took my how-to guides out of the repo: `docs/final-project-video-script.md` and `docs/run-it-end-to-end.md`. I keep those for myself now, so the repo is just the app and the docs about the code.
 - Cut the "What only a phone can prove" and "Video" parts off the end of `docs/final-project.md` for the same reason.
 
 ### Changed
 
-- Took out the links to those guides in `README.md`, `GritTrack.Api/README.md` and `docs/code-layout.md`.
+- Took out the links to those guides in `README.md` and `GritTrack.Api/README.md`.
+- Put `docs/testing.md` back after all, since it's about the tests, not a how-to for me. Added the missing `JsonCourseRepositoryTests.cs` row and changed Docker to Podman in it.
 
 ## 2026-12-09 (app icon)
 

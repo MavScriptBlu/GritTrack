@@ -283,6 +283,8 @@ dotnet test GritTrack.App.Tests/GritTrack.App.Tests.csproj
 
 GitHub runs both of these on every pull request (`.github/workflows/ci.yml`). The MAUI app itself isn't built there.
 
+What each file checks, and how to add to them, is in [docs/testing.md](docs/testing.md).
+
 ## Demo Login
 
 The app has one demo account. The user name is `demo`. The password is whatever you set yourself with `dotnet user-secrets set "Auth:DemoPassword" "..."` (see [GritTrack.Api/README.md](GritTrack.Api/README.md)). It is not in the repo on purpose.
