@@ -1,8 +1,8 @@
-namespace GritTrack.Services
+﻿namespace GritTrack.Services
 {
     /// <summary>
-    /// Stand-in storage for the starting GPA, just holds it in memory for now (same idea as
-    /// InMemoryCourseRepository) and goes away when the app closes. swapping it for real storage is a one-line change in MauiProgram.cs.
+    /// Stand-in storage for the starting GPA. Just holds it in memory for now, so it goes away when the app closes.
+    /// Swapping it for real storage is a one-line change in MauiProgram.cs.
     /// </summary>
     public class InMemoryGpaProfileRepository : IGpaProfileRepository
     {

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-09 (doubles out)
+
+Getting the repo ready to hand in. Nothing changed in the app or the API, this is all leftovers and repeats.
+
+### Removed
+
+- `docs/week6-semester-api-part1.md` and `docs/project4-secure-api.md`. They were my cheat sheets and video orders for Week 6 and Project 4. Both are handed in, and everything else in them already lives in `GritTrack.Api/README.md` and `docs/final-project.md`.
+- `GritTrack/Platforms/iOS/` and `GritTrack/Platforms/MacCatalyst/`. The app only builds for Android and Windows, so those were never used. They were template leftovers with the same `Program.cs` twice.
+- `Resources/Images/dotnet_bot.png` (the template's bot picture, not shown anywhere) and its line in `GritTrack.csproj`, plus `Resources/Raw/AboutAssets.txt` (the template's how-to note).
+- `GritTrack.Api/Data/.gitkeep` and its `.gitignore` line. The folder has real code in it now, so it doesn't need a placeholder.
+- The empty `<Folder Include>` lines in `GritTrack.csproj`. Those folders all have files.
+- The "Demo script" off the end of `GritTrack.Api/README.md`. It was the Project 4 video script.
+
+### Changed
+
+- One endpoint table now, in the root `README.md`, with a "Needs login?" column. `GritTrack.Api/README.md` links to it and keeps the field rules.
+- Root `README.md`: Prerequisites, Quick Start and Getting Started were three setup sections saying the same things. Now it's one Getting Started. Architecture Notes and Development Notes are gone since `docs/code-layout.md` already covers both, and Testing points to `docs/testing.md` instead of repeating it.
+- `GritTrack.Api/README.md`: "Run the MAUI app" repeated the root README, so it's just the "where the app looks for the API" table now.
+- `docs/final-project.md`: the test tables repeated `docs/testing.md`, so that part links there now.
+- `Taskfile.yml`: `DATA_PROJECT` and `API_PROJECT` pointed at the same file. It's just `API_PROJECT` now.
+- This changelog: the entries are in date order now (some 11-27 and 11-25 ones were mixed in with 11-18), and the Sonar `default` case fix was listed twice under 11-27, so it's once now.
+- Fixed a comment in `InMemoryGpaProfileRepository` that still pointed at `InMemoryCourseRepository`, which got deleted on 12-05.
+
 ## 2026-12-09 (guides out)
 
 ### Removed
@@ -142,7 +165,7 @@ No app or API code changed in this one. It's all junk files, the ignore list and
 
 - Root README, API README, `run-it-end-to-end.md`, `week6-semester-api-part1.md` and `project4-secure-api.md` say login ships off and how to turn it on. Startup log line on a fresh clone is `Auth: OFF`.
 
-## 2026-11-27
+## 2026-11-27 (CI)
 
 ### Fixed
 
@@ -152,29 +175,6 @@ No app or API code changed in this one. It's all junk files, the ignore list and
 
 - `.github/workflows/ci.yml`: runs `GritTrack.Api.Tests` and `GritTrack.App.Tests` on Ubuntu for every pull request and for pushes to `main` and `dev`. It skips the MAUI app build on purpose (needs the MAUI workload), the real SQL Server tests skip themselves without LocalDB, and test results get uploaded as an artifact.
 - `docs/testing.md`: a "CI" section that says what runs on GitHub and what doesn't.
-
-## 2026-11-25
-
-### Fixed
-
-- Newman / Postman run with the **Auth OFF** environment was 40/41. "Login - correct password" got a 400 instead of a 404 because `demoPassword` ships blank, and the API checks for a password in the body before it says the login route is off. That request now has a pre-request script that fills in a stand-in password, only for itself and only when auth is off and the password is blank. Auth OFF is 41/41 out of the box now, Auth ON is still 42/42 with your real password.
-
-- `GritTrack.App.Tests` was 4 red out of 121. The `BearerTokenHandler` read tests still said reads never get the token, but the handler was changed on 2026-11-15 to send it on every request once you're signed in. Swapped them for tests that match: reads get the token when signed in, and still go out with no header when signed out. 121/121 now.
-
-### Added
-
-- Two tests in `PostmanFilesTests.cs` that lock the stand-in in place and make sure it never gets saved into the environment.
-
-## 2026-11-18
-
-### Fixed
-
-- `JsonCourseRepository.ReadAllAsync` now catches `FileNotFoundException` and `DirectoryNotFoundException` (empty list) and `JsonException` (busted file gets moved to `Data/courses.corrupt.json`, then starts fresh). Before, a corrupt `courses.json` would 500 every request.
-
-### Added
-
-- `docs/singleton-vs-scoped.md`: why the JSON repo is a singleton and the SQL repo is scoped.
-- Comment in `Program.cs` spelling out the scoped rationale for `SqlCourseRepository`.
 
 ## 2026-11-27 (final project)
 
@@ -188,14 +188,22 @@ No app or API code changed in this one. It's all junk files, the ignore list and
 
 - Three tests in `OfflineCourseRepositoryTests.cs`: deleting an unsynced course clears its temporary ID, and the list still shows a just-synced edit (and doesn't bring back a just-synced delete) when the refresh can't reach the server.
 
-### Fixed (Codacy)
+### Fixed (Codacy and Sonar)
 
 - `OfflineCourseRepository.SendAsync`: the `switch` on `change.Kind` had no `default`. Added one that throws `InvalidOperationException`, so a new `PendingChangeKind` that sync doesn't know about fails loudly instead of getting skipped and lost.
 - `CourseListPageModel` constructor had 9 parameters (limit is 8). Moved login, sync, photo and reminder services into one new `CourseListPageModelServices` class (`PageModels/CourseListPageModelServices.cs`). The constructor is down to 6 parameters and nothing else in the page model changed. Registered in `MauiProgram.cs`.
 
-### Fixed (Final Project)
+## 2026-11-25 (Postman and test fixes)
 
-- `OfflineCourseRepository.SendAsync` now has a `default` case on its `switch (change.Kind)` that throws an `InvalidOperationException`. Sonar flagged it. Before, a new `PendingChangeKind` with no matching case would just get skipped and the queued change would quietly disappear on sync. Now it fails loud.
+### Fixed
+
+- Newman / Postman run with the **Auth OFF** environment was 40/41. "Login - correct password" got a 400 instead of a 404 because `demoPassword` ships blank, and the API checks for a password in the body before it says the login route is off. That request now has a pre-request script that fills in a stand-in password, only for itself and only when auth is off and the password is blank. Auth OFF is 41/41 out of the box now, Auth ON is still 42/42 with your real password.
+
+- `GritTrack.App.Tests` was 4 red out of 121. The `BearerTokenHandler` read tests still said reads never get the token, but the handler was changed on 2026-11-15 to send it on every request once you're signed in. Swapped them for tests that match: reads get the token when signed in, and still go out with no header when signed out. 121/121 now.
+
+### Added
+
+- Two tests in `PostmanFilesTests.cs` that lock the stand-in in place and make sure it never gets saved into the environment.
 
 ## 2026-11-25 (final project)
 
@@ -206,6 +214,17 @@ No app or API code changed in this one. It's all junk files, the ignore list and
 ### Added
 
 - `GritTrack.App.Tests/AndroidManifestTests.cs`: 10 tests that read the real manifest and check every permission the final project features need.
+
+## 2026-11-18
+
+### Fixed
+
+- `JsonCourseRepository.ReadAllAsync` now catches `FileNotFoundException` and `DirectoryNotFoundException` (empty list) and `JsonException` (busted file gets moved to `Data/courses.corrupt.json`, then starts fresh). Before, a corrupt `courses.json` would 500 every request.
+
+### Added
+
+- `docs/singleton-vs-scoped.md`: why the JSON repo is a singleton and the SQL repo is scoped.
+- Comment in `Program.cs` spelling out the scoped rationale for `SqlCourseRepository`.
 
 ## 2026-11-17 (final project)
 
