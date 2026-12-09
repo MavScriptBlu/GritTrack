@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-09 (app icon)
+
+### Changed
+
+- New app icon. The stock purple .NET one is gone. Now it's a pastel spectrum G on scratch black, with a grade line climbing up out of the open side of the G.
+- `appicon.svg` is the background: scratch black, a faint pencil hatch and a soft lavender glow in the middle.
+- `appiconfg.svg` is the foreground: the G and the grade line. The art sits a little in from the edges so Android's round and squircle masks don't cut off the arrow.
+- `MauiIcon` in `GritTrack.csproj` uses `#0a0a0a` for its color now instead of the template's blue.
+
 ## 2026-12-08 (tidy)
 
 ### Changed
