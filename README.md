@@ -227,8 +227,6 @@ For example, Android builds commonly use a command similar to:
 dotnet build GritTrack/GritTrack.csproj -f net10.0-android
 ```
 
-**Want the whole thing running (database, API, Windows app, Android emulator, Postman)?** Follow the step by step in [docs/run-it-end-to-end.md](docs/run-it-end-to-end.md). It starts from a fresh Windows machine and uses Podman for SQL Server.
-
 ## Using the App
 
 1. Launch GritTrack.
@@ -284,8 +282,6 @@ dotnet test GritTrack.App.Tests/GritTrack.App.Tests.csproj
 - `GritTrack.App.Tests` covers the app's sign in, token handling, API client, local assignment storage, offline mode and sync, reminder timing, the GPA math and the what-if simulator. It compiles the app's real source files, so it does not need an emulator.
 
 GitHub runs both of these on every pull request (`.github/workflows/ci.yml`). The MAUI app itself isn't built there.
-
-What each file checks, and how to add to them, is in [docs/testing.md](docs/testing.md).
 
 ## Demo Login
 

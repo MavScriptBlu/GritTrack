@@ -139,28 +139,3 @@ Integration tests (several pieces working together, real files, a fake server):
 | `OfflineCourseRepositoryTests.cs` | Online save, offline save, list from the saved copy, changes surviving an app restart, full sync, sync while still offline, server says no, sync twice, offline delete, course already gone, offline edit keeps assignments |
 | `LocalAssignmentStoreTests.cs` | Photo and reminder saved and still there after a restart, moving assignments off a temporary course ID |
 | `GritTrack.Api.Tests` | The real API in memory: endpoints, login, validation, JSON storage |
-
-## What only a phone can prove
-
-The tests can't open a camera or show a notification. Before the video, on the Android emulator:
-
-1. Take a photo, see it on the card and in the list. Close and reopen the app, still there.
-2. Pick from the gallery. Remove the photo.
-3. Deny the camera permission, see the message.
-4. Stop the API. Add a course, see **Waiting to sync**. Start the API, tap **Sync Now**.
-5. Turn on a reminder for something due in a couple of days. Deny notifications once to see that message too.
-
-## Video (5 to 8 minutes)
-
-The full read-along script, clip by clip with what to have on screen, is in [final-project-video-script.md](final-project-video-script.md).
-
-Short version of the order:
-
-1. Intro: Option 1, what I added.
-2. The API and SQL Server running, login shown working.
-3. Photos: camera, then gallery, then reopen the app to show it stuck.
-4. Offline: stop the API, make a change, show the card, start the API, **Sync Now**. Show the row in the database.
-5. Reminder: turn one on, show the message with the date.
-6. Code walk: `MauiProgram`, `OfflineCourseRepository` and `PendingChangeRules` (the part I'm proudest of), `PhotoService`, `CourseDetailPageModel`.
-7. Tests: run `dotnet test` on both projects.
-8. How I used AI.

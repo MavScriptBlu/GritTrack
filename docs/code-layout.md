@@ -64,5 +64,3 @@ Everything gets wired up in `MauiProgram.cs` with dependency injection. A page m
 dotnet test GritTrack.App.Tests/GritTrack.App.Tests.csproj
 dotnet test GritTrack.Api.Tests/GritTrack.Api.Tests.csproj
 ```
-
-More on what each test file covers is in [testing.md](testing.md).
