@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-09 (guides out)
+
+### Removed
+
+- Took my how-to guides out of the repo: `docs/final-project-video-script.md`, `docs/testing.md` and `docs/run-it-end-to-end.md`. I keep those for myself now, so the repo is just the app and the docs about the code.
+- Cut the "What only a phone can prove" and "Video" parts off the end of `docs/final-project.md` for the same reason.
+
+### Changed
+
+- Took out the links to those guides in `README.md`, `GritTrack.Api/README.md` and `docs/code-layout.md`.
+
 ## 2026-12-09 (app icon)
 
 ### Changed
