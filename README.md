@@ -295,7 +295,7 @@ I used AI on this project, and I can explain every part of the code it touched.
 
 **What I used**
 
-- **Claude (Anthropic)** was my main coding partner. It wrote and reviewed code, tests and docs, and ran the builds and tests.
+- **Claude (Anthropic)** was my main coding partner. It reviewed the code, created tests and docs, and ran the builds and tests.
 - **Codex** did a second, separate review on the big final project pull request (#101). It caught three real bugs that are fixed now (see the 2026-11-27 final project entry in [docs/CHANGELOG.md](docs/CHANGELOG.md)).
 - **Codacy and Sonar** scanned the pull requests. They caught a `switch` with no `default` and a constructor with too many parameters, both fixed.
 
