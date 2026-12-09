@@ -306,7 +306,7 @@ I used AI on this project, and I can explain every part of the code it touched.
 - I picked Option 1 and the features, and the proposal ([docs/final-project-proposal.md](docs/final-project-proposal.md)) lays out every failure case I wanted handled.
 - Work went in as branches and pull requests, and fixes came in as their own small PRs so I could read each one. Nothing merged without me reading it.
 - I didn't let one AI check its own work. A second tool reviewed it, and the tests had to pass.
-- The rules the AI follows in this repo (commands, layout, no `var`, update the docs) are in [AGENTS.md](AGENTS.md).
+- The rules for this repo (commands, layout, no `var`, update the docs) are in [docs/code-layout.md](docs/code-layout.md).
 
 **What it helped with most**
 

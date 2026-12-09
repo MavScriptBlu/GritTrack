@@ -7,6 +7,10 @@
 - Comment wording tidy across the app, the API and the tests.
 - The GritTrack part of `.gitignore` is shorter: plain labels on each group.
 
+### Removed
+
+- `AGENTS.md` is off GitHub. The commands, layout and house rules all live in `docs/code-layout.md`, and the README and video script point there now.
+
 ## 2026-12-05 (code cleanup and docs)
 
 No new features and nothing changed on screen. This one is all about the code being easier to read and the docs matching it.

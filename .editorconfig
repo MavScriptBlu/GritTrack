@@ -1,6 +1,6 @@
 # /* ---------- GritTrack editor rules ---------- */
 # Visual Studio and VS Code read this file, so the house rules show up right in the editor.
-# WHY: "no var, write the real type" was only written down in AGENTS.md. now the editor nags too.
+# WHY: "no var, write the real type" gets flagged right in the editor, not just written in the docs.
 
 root = true
 

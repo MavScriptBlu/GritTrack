@@ -165,7 +165,7 @@ dotnet test GritTrack.Api.Tests/GritTrack.Api.Tests.csproj
 
 ## Clip 8: How I used AI (about 1 minute)
 
-**On screen:** the GitHub repo, the pull requests list (closed). Then `AGENTS.md`, then the README's AI Use Note.
+**On screen:** the GitHub repo, the pull requests list (closed). Then `docs/code-layout.md`, then the README's AI Use Note.
 
 **Say:**
 
@@ -175,7 +175,7 @@ dotnet test GritTrack.Api.Tests/GritTrack.Api.Tests.csproj
 >
 > I didn't trust one AI to check its own work. On the big PR I had Codex do a separate review, and it caught three real bugs: assignments left behind when you delete an offline course, a stale cache after sync, and the API calling every database error a duplicate. Codacy and Sonar caught a missing default case and a constructor with too many parameters. Every one of those got fixed with a test, and it's all written up in my changelog.
 >
-> I wrote the rules it follows down in this AGENTS.md file: the real build and test commands, how the repo is laid out, and my house rules, like no var and update the docs with the code. On top of that, nothing merges without me reading the PR, and the tests have to pass. All of that is in the AI Use Note in my README.
+> I wrote the rules it follows down in this code layout doc: the real build and test commands, how the repo is laid out, and my house rules, like no var and update the docs with the code. On top of that, nothing merges without me reading the PR, and the tests have to pass. All of that is in the AI Use Note in my README.
 >
 > That's GritTrack. Thanks for watching.
 
