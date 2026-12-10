@@ -43,19 +43,19 @@ GritTrack is a cross-platform student scheduling and GPA tracking application bu
 
 ## API Endpoints
 
-The app's data comes from `GritTrack.Api`. Courses are the main resource. Full setup is in [GritTrack.Api/README.md](GritTrack.Api/README.md).
+The app's data comes from `GritTrack.Api`. Courses are the main resource. Setup, settings and the field rules are in [GritTrack.Api/README.md](GritTrack.Api/README.md).
 
-| Method | URL | What it does | Success | Failure |
-| --- | --- | --- | --- | --- |
-| GET | /api/courses | List all courses. Add `?grade=B+` to only get one letter grade. | 200 | |
-| GET | /api/courses/{id} | Get one course. | 200 | 404 |
-| POST | /api/courses | Add a course. | 201 | 400, 401, 409 |
-| PUT | /api/courses/{id} | Replace a course's fields. | 200 | 400, 401, 404, 409 |
-| DELETE | /api/courses/{id} | Remove a course. | 204 | 401, 404 |
-| POST | /api/auth/login | Trade the demo user name and password for a token. | 200 | 400, 401, 404 |
+| Method | URL | What it does | Needs login? | Success | Failure |
+| --- | --- | --- | --- | --- | --- |
+| POST | /api/auth/login | Trade the demo user name and password for a token. | no | 200 | 400, 401, 404 |
+| GET | /api/courses | List all courses. Add `?grade=B+` to only get one letter grade. | no | 200 | |
+| GET | /api/courses/{id} | Get one course. | no | 200 | 404 |
+| POST | /api/courses | Add a course. | yes | 201 | 400, 401, 409 |
+| PUT | /api/courses/{id} | Replace a course's fields. | yes | 200 | 400, 401, 404, 409 |
+| DELETE | /api/courses/{id} | Remove a course. | yes | 204 | 401, 404 |
 
-- 400 = a field broke a validation rule.
-- 401 = the write needs a login token (only when login is turned on).
+- 400 = a field broke a validation rule. The body is a standard ProblemDetails with an `errors` list.
+- 401 = no token, a bad token, or an expired token (or a wrong password on the login call). Only when login is turned on.
 - 404 = no course with that id (or login is turned off, for the login call).
 - 409 = that course code already belongs to another course.
 
@@ -136,24 +136,33 @@ If you have [Task](https://taskfile.dev) installed, you can use shortcuts instea
 
 Run `task` or `task --list` to view all tasks.
 
-## Prerequisites
+## Getting Started
 
-Install the following before building the project:
+### What you need
 
 1. The .NET 10 SDK.
-2. Visual Studio 2022 with the **.NET Multi-platform App UI development** workload, or an equivalent .NET MAUI development environment.
-3. The platform SDK or emulator required for your target platform.
+2. Visual Studio 2022 with the **.NET Multi-platform App UI development** workload, or another .NET MAUI setup.
+3. The Android emulator (or a Windows PC for the Windows build).
+4. A container engine for SQL Server (Podman, or Docker Desktop).
 
-You can verify the .NET installation with:
+Check .NET with:
 
 ```bash
 dotnet --version
 dotnet workload list
 ```
 
-## Quick Start (API + database + app)
+### Clone it
 
-The short version. Every step is spelled out in [GritTrack.Api/README.md](GritTrack.Api/README.md).
+```bash
+git clone https://github.com/MavScriptBlu/GritTrack.git
+cd GritTrack
+dotnet restore
+```
+
+### API + database + app
+
+Every step is spelled out in [GritTrack.Api/README.md](GritTrack.Api/README.md). The short version:
 
 ```bash
 cp .env.example .env
@@ -190,42 +199,7 @@ $env:Auth__Enabled = "true"; dotnet run --project GritTrack.Api
 
 The first log lines should say `Data source: SqlServer` and `Auth: ON`. Skip the `Auth__Enabled` part and it says `Auth: OFF`.
 
-Then run the MAUI app from Visual Studio. No secrets are in git: the SQL password lives in `.env`, the signing key and demo password live in User Secrets.
-
-Run the API tests any time with:
-
-```bash
-dotnet test GritTrack.Api.Tests
-```
-
-## Getting Started
-
-Clone the repository and move into the project directory:
-
-```bash
-git clone https://github.com/MavScriptBlu/GritTrack.git
-cd GritTrack
-```
-
-Restore dependencies:
-
-```bash
-dotnet restore
-```
-
-Build the solution:
-
-```bash
-dotnet build GritTrack.slnx
-```
-
-To run the application, open the solution in Visual Studio, select an available target device or emulator, and start the project. You can also use the .NET CLI with a specific target framework and runtime identifier when your development environment is configured for that platform.
-
-For example, Android builds commonly use a command similar to:
-
-```bash
-dotnet build GritTrack/GritTrack.csproj -f net10.0-android
-```
+Then run the MAUI app: open `GritTrack.slnx` in Visual Studio, pick the Android emulator (or Windows), and start it. From the command line it's `dotnet build GritTrack/GritTrack.csproj -f net10.0-android`. No secrets are in git: the SQL password lives in `.env`, the signing key and demo password live in User Secrets.
 
 ## Using the App
 
@@ -241,33 +215,11 @@ dotnet build GritTrack/GritTrack.csproj -f net10.0-android
 
 Courses now live behind the **GritTrack API** (`GritTrack.Api`). The app talks to it over HTTP through `ApiCourseRepository` and never touches SQL Server itself. The API keeps courses in a JSON file or in SQL Server (a setting), and every create, update and delete needs a login token. Browsing is public.
 
-- Start the API first. Setup, secrets, Docker, Postman and troubleshooting are in [GritTrack.Api/README.md](GritTrack.Api/README.md).
 - The login token is stored with `SecureStorage`. Trying to add, edit or drop a course while signed out opens the sign in page and then finishes the action.
 - The starting GPA (`IGpaProfileRepository`) is still in memory and resets when the app fully restarts.
 - Imported assignments are saved on the phone in `local-assignments.json` (`LocalAssignmentStore`, via `ICourseRepository.SaveAssignmentsLocalAsync`) because the API doesn't store them yet.
 - Offline mode keeps two more files on the phone: `courses-cache.json` (the last course list from the server) and `pending-changes.json` (changes waiting to sync). `OfflineCourseRepository` sits in front of `ApiCourseRepository` and is what the app gets when it asks for `ICourseRepository`.
 - Assignment photos are copied into an `assignment-photos` folder in the app's own storage. Only the file name is saved on the assignment.
-
-## Architecture Notes
-
-GritTrack separates UI, application logic, and storage responsibilities:
-
-- **Pages** provide the XAML-based user interface.
-- **Page models** expose bindable properties and commands to the UI.
-- **Services** handle GPA calculations, theme updates, and data access abstractions.
-- **Repositories** isolate storage details from the rest of the application.
-- **Models** represent courses, assignments, and GPA profiles.
-
-This structure makes it easier to add features such as persistent local storage, cloud synchronization, notifications, authentication, or additional academic analytics.
-
-## Development Notes
-
-- The project uses nullable reference types and implicit usings.
-- No `var`. `.editorconfig` in the repo root flags it in Visual Studio and VS Code, so the real type always goes on the left.
-- Every class and public member has a `/// <summary>`, and longer files are split up with `// /* ---------- section ---------- */` headers.
-- XAML source generation is enabled in the project file.
-- Custom fonts are included under `GritTrack/Resources/Fonts`.
-- Debug logging is enabled through `Microsoft.Extensions.Logging.Debug` in debug builds.
 
 ## Testing
 
@@ -278,12 +230,7 @@ dotnet test GritTrack.Api.Tests/GritTrack.Api.Tests.csproj
 dotnet test GritTrack.App.Tests/GritTrack.App.Tests.csproj
 ```
 
-- `GritTrack.Api.Tests` covers the API, the SQL Server code and migrations, and the Postman files. The tests that need a real SQL Server use LocalDB and skip themselves if it is not installed.
-- `GritTrack.App.Tests` covers the app's sign in, token handling, API client, local assignment storage, offline mode and sync, reminder timing, the GPA math and the what-if simulator. It compiles the app's real source files, so it does not need an emulator.
-
-GitHub runs both of these on every pull request (`.github/workflows/ci.yml`). The MAUI app itself isn't built there.
-
-What each file checks, and how to add to them, is in [docs/testing.md](docs/testing.md).
+GitHub runs both on every pull request (`.github/workflows/ci.yml`). What each file checks is in [docs/testing.md](docs/testing.md).
 
 ## Demo Login
 

@@ -111,31 +111,6 @@ The package is only referenced for Android in `GritTrack.csproj`, and the Androi
 - `POST_NOTIFICATIONS` for reminders, `RECEIVE_BOOT_COMPLETED` so they come back after a restart.
 - `AndroidManifestTests.cs` reads the real file and goes red if any of these go missing.
 
-## Test scenarios
+## Tests
 
-Run them:
-
-```bash
-dotnet test GritTrack.App.Tests/GritTrack.App.Tests.csproj
-```
-
-```bash
-dotnet test GritTrack.Api.Tests/GritTrack.Api.Tests.csproj
-```
-
-Unit tests (one class, no network):
-
-| File | Scenarios |
-| --- | --- |
-| `PendingChangeRulesTests.cs` | Temporary IDs, one entry per course, edit after create, delete after create, delete after edit, the list overlay |
-| `ReminderPlannerTests.cs` | Day before, due tomorrow, due today, overdue, already done, the title and message |
-| `GpaCalculatorServiceTests.cs` | Letter grades to points, credits weighting, no courses |
-| `AndroidManifestTests.cs` | Every permission the photos and reminders need, old storage ones stop at Android 12, camera stays optional, the camera app is visible |
-
-Integration tests (several pieces working together, real files, a fake server):
-
-| File | Scenarios |
-| --- | --- |
-| `OfflineCourseRepositoryTests.cs` | Online save, offline save, list from the saved copy, changes surviving an app restart, full sync, sync while still offline, server says no, sync twice, offline delete, course already gone, offline edit keeps assignments |
-| `LocalAssignmentStoreTests.cs` | Photo and reminder saved and still there after a restart, moving assignments off a temporary course ID |
-| `GritTrack.Api.Tests` | The real API in memory: endpoints, login, validation, JSON storage |
+The offline rules, sync, reminder timing, assignment store and Android permissions all have tests. What each test file covers, and how to run them, is in [testing.md](testing.md).
