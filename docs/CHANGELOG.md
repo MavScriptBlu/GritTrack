@@ -19,7 +19,7 @@ Getting the repo ready to hand in. Nothing changed in the app or the API, this i
 - Root `README.md`: Prerequisites, Quick Start and Getting Started were three setup sections saying the same things. Now it's one Getting Started. Architecture Notes and Development Notes are gone since `docs/code-layout.md` already covers both, and Testing points to `docs/testing.md` instead of repeating it.
 - `GritTrack.Api/README.md`: "Run the MAUI app" repeated the root README, so it's just the "where the app looks for the API" table now.
 - `docs/final-project.md`: the test tables repeated `docs/testing.md`, so that part links there now.
-- `Taskfile.yml`: `DATA_PROJECT` and `API_PROJECT` pointed at the same file. It's just `API_PROJECT` now.
+- `Taskfile.yml`: `DATA_PROJECT` and `API_PROJECT` pointed at the same file. It's just `API_PROJECT` now, still passed as both `--project` and `--startup-project` so the EF commands work from the repo root.
 - This changelog: the entries are in date order now (some 11-27 and 11-25 ones were mixed in with 11-18), and the Sonar `default` case fix was listed twice under 11-27, so it's once now.
 - Fixed a comment in `InMemoryGpaProfileRepository` that still pointed at `InMemoryCourseRepository`, which got deleted on 12-05.
 
