@@ -6,18 +6,7 @@ The MAUI app only ever talks to this API over HTTP. It never touches SQL Server.
 
 ## Endpoints
 
-| Method | URL | Does | Needs login? | Success | Failure |
-| --- | --- | --- | --- | --- | --- |
-| POST | /api/auth/login | Trade the demo user name and password for a token. | no | 200 | 400, 401, 404 (auth is off) |
-| GET | /api/courses | List all courses. Optional `?grade=` filters by letter grade (e.g. `?grade=B+`). | no | 200 | |
-| GET | /api/courses/{id} | Get one course. | no | 200 | 404 |
-| POST | /api/courses | Add a course. | yes | 201 | 400, 401, 409 |
-| PUT | /api/courses/{id} | Replace a course's fields. | yes | 200 | 400, 401, 404, 409 |
-| DELETE | /api/courses/{id} | Remove a course. | yes | 204 | 401, 404 |
-
-- 400 = a field broke a rule. The body is a standard ProblemDetails with an `errors` list.
-- 401 = no token, a bad token, or an expired token (or a wrong password on the login call).
-- 409 = the course code belongs to a different course. Course codes are unique.
+The endpoint table (method, URL, login, status codes) is in the [root README](../README.md#api-endpoints).
 
 ### What a course has to look like
 
@@ -151,7 +140,7 @@ Files in `postman/`:
 - `GritTrack-AuthOn.postman_environment.json` for runs with login on
 - `GritTrack-AuthOff.postman_environment.json` for runs with login off
 
-Import these from `GritTrack.Api/postman/` only. (There used to be older copies in the repo root. They were stale and made the auth-off login request fail, so they're gone.)
+Import these from `GritTrack.Api/postman/`.
 
 **In Postman:** import all three files, pick the environment that matches how the API is running, and run the
 collection in the Collection Runner. For the Auth ON environment, type the demo password into the
@@ -175,19 +164,9 @@ Postman's desktop app checks HTTPS certificates by default, and it doesn't trust
 
 The Postman files are checked by `GritTrack.Api.Tests/Postman` (valid JSON, no undefined variables, names that match the status each script checks). If you edit them, run `dotnet test GritTrack.Api.Tests` before you commit. See [docs/testing.md](../docs/testing.md).
 
-## Run the MAUI app
+## Where the app looks for the API
 
-1. Start the API (step 6). Leave it running.
-2. Open `GritTrack.slnx` in Visual Studio, or build from the command line:
-
-   ```bash
-   dotnet build GritTrack/GritTrack.csproj -f net10.0-windows10.0.19041.0
-   ```
-
-3. Run the app. Browsing works with no login. Try to add, edit or drop a course while signed out and the app
-   sends you to the sign in page, then finishes the save after you sign in.
-
-Where the app looks for the API (`GritTrack/Services/Api/ApiSettings.cs`):
+Start the API (step 6) and leave it running, then run the app (see the root README). The address lives in `GritTrack/Services/Api/ApiSettings.cs`:
 
 | Where the app runs | Address it uses |
 | --- | --- |
@@ -211,23 +190,3 @@ Debug builds accept the ASP.NET development certificate on those addresses. This
 | Certificate errors | `dotnet dev-certs https --trust`, or add `--insecure` to newman. |
 | App shows "Sign in" forever on a save | You backed out of the sign in page. Save again and sign in. |
 | Port 5227 is taken | Change `applicationUrl` in `Properties/launchSettings.json`, `ApiPort` in `ApiSettings.cs`, and `baseUrl` in the Postman environments. |
-
-## Demo script
-
-1. **Postman, auth OFF.** Start the API as is (login ships off). Run the collection with the Auth OFF
-   environment: all green. Point out that writes without a token succeed and login answers 404.
-2. **Postman, auth ON.** Restart with `Auth__Enabled=true` (secrets from step 4). Run the Auth ON environment: all green. Point out the 401s on
-   writes without a token, then the token being saved and used.
-3. **Switch Json to SqlServer.** Change `DataSource` (or the env var), restart, show the startup log line
-   saying `Data source: SqlServer`, run the collection again: same requests, still green.
-4. **Show the container is healthy.** `docker compose ps`.
-5. **Startup log lines.** Show `Data source: ...` and `Auth: ...` at the top of the console.
-6. **App: browse, then write.** Open the app signed out and browse the list. Tap `+ Add`, fill the form, Save:
-   the app sends you to the sign in page.
-7. **Login, then create / edit / drop.** Sign in. The save finishes by itself. Edit it, then drop it. Show the
-   rows in SQL Server, and the create / update / delete log lines (id and code only, never a password or token).
-8. **One validation error.** Add a course with the course code left blank (or a duplicate code) and show the
-   message that came back from the API.
-9. **30 second bug story.** Pick one real bug you hit, say what it looked like, what the cause was, and the
-   one line that fixed it. (Ideas from this project: Docker Desktop would not start because Podman held the
-   docker pipe; SQL Server answered on `127.0.0.1` but not on `localhost` because `localhost` resolved to IPv6.)

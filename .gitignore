@@ -371,7 +371,6 @@ FodyWeavers.xsd
 # API data files (local test data, not source)
 GritTrack.Api/Data/*.json
 GritTrack.Api/Data/*.tmp
-!GritTrack.Api/Data/.gitkeep
 
 # accounts and signing keys
 GritTrack.Api/Data/*.db

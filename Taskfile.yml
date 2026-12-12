@@ -4,7 +4,6 @@ version: "3"
 
 vars:
   API_PROJECT: "./GritTrack.Api/GritTrack.Api.csproj"
-  DATA_PROJECT: "./GritTrack.Api/GritTrack.Api.csproj"
 
 tasks:
   default:
@@ -36,13 +35,13 @@ tasks:
   efup:
     desc: Updates the SQL database to the latest EF migration
     cmds:
-      - dotnet ef database update --project {{.DATA_PROJECT}} --startup-project {{.API_PROJECT}}
+      - dotnet ef database update --project {{.API_PROJECT}} --startup-project {{.API_PROJECT}}
 
   efadd:
     desc: Adds a new migration
       Usage task efadd -- MigrationName
     cmds:
-      - dotnet ef migrations add {{.CLI_ARGS}} --project {{.DATA_PROJECT}} --startup-project {{.API_PROJECT}}
+      - dotnet ef migrations add {{.CLI_ARGS}} --project {{.API_PROJECT}} --startup-project {{.API_PROJECT}}
 
   apirun:
     desc: Run GritTrack API (JSON mode, login OFF, works on a fresh clone)
