@@ -1,8 +1,8 @@
 # GritTrack: rules for Claude
 
 ## This project
-- What it is: a phone app for students to track courses, assignments and GPA, plus the API it talks to
-- Stack: C#, .NET 10, .NET MAUI, ASP.NET Core, EF Core, SQL Server
+- What it is: a phone app for students to track courses, assignments and grades, plus the API it talks to
+- Stack: C#, `.NET 10`, `.NET MAUI`, `ASP.NET Core`, EF Core, SQL Server
 - Run it: `task apirun` for the API, `task app:run-android` or `task app:run-windows` for the app (`task` lists them all)
 - Test it: `task test`
 
@@ -26,7 +26,7 @@
 
 ## Comments
 - Section headers look like CSS blocks: a divider line and a label.
-- Inline comments say WHY it's there and WHAT it does, in my voice.
+- Inline comments say why it's there and what it does, in my voice.
 - 1-2 lines each, 3 at the very most.
 
 ## Look and feel
