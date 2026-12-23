@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23
+
+### Added
+
+- `CLAUDE.md` and `.claude/settings.json`, so Claude follows the house rules in `docs/code-layout.md` and stays out of `.env`. Nothing changed in the app or the API.
+
 ## 2026-12-09 (doubles out)
 
 Getting the repo ready to hand in. Nothing changed in the app or the API, this is all leftovers and repeats.
