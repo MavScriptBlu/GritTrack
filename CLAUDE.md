@@ -2,7 +2,7 @@
 
 ## This project
 - What it is: a phone app for students to track courses, assignments and grades, plus the API it talks to
-- Stack: C# on `net10.0`, a Maui phone app, a web API with controllers, EF Core, SQL Server
+- Stack: C# on `net10.0`, a Maui phone app, a web API with controllers, Entity Framework Core, SQL Server
 - Run it: `task apirun` for the API, `task app:run-android` or `task app:run-windows` for the app (`task` lists them all)
 - Test it: `task test`
 
