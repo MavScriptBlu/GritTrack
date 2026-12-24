@@ -20,7 +20,15 @@
       "Bash(git add -*f*)",
       "Bash(git add * -*f*)",
       "Bash(git diff *--ou*)",
-      "Bash(git log *--ou*)"
+      "Bash(git log *--ou*)",
+      "Bash(git diff *--no-i*)",
+      "Bash(git diff /*)",
+      "Bash(git diff * /*)",
+      "Bash(git diff *\"/*)",
+      "Bash(git diff *'/*)",
+      "Bash(git diff *../*)",
+      "Bash(git diff *~/*)",
+      "Bash(git diff *$*)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -33,6 +41,12 @@
       "Read(**/.env.examp[abcdefghijkmnopqrstuvwxyzABCDEFGHIJKMNOPQRSTUVWXYZ0-9_-]*)",
       "Read(**/.env.exampl[abcdfghijklmnopqrstuvwxyzABCDFGHIJKLMNOPQRSTUVWXYZ0-9_-]*)",
       "Read(**/.env.example?*)",
+      "Read(**/.env.e)",
+      "Read(**/.env.ex)",
+      "Read(**/.env.exa)",
+      "Read(**/.env.exam)",
+      "Read(**/.env.examp)",
+      "Read(**/.env.exampl)",
       "Edit(**/.env)",
       "Edit(**/.env.*.local)",
       "Edit(**/.env.[a-df-zA-DF-Z0-9_-]*)",
@@ -42,7 +56,13 @@
       "Edit(**/.env.exam[abcdefghijklmnoqrstuvwxyzABCDEFGHIJKLMNOQRSTUVWXYZ0-9_-]*)",
       "Edit(**/.env.examp[abcdefghijkmnopqrstuvwxyzABCDEFGHIJKMNOPQRSTUVWXYZ0-9_-]*)",
       "Edit(**/.env.exampl[abcdfghijklmnopqrstuvwxyzABCDFGHIJKLMNOPQRSTUVWXYZ0-9_-]*)",
-      "Edit(**/.env.example?*)"
+      "Edit(**/.env.example?*)",
+      "Edit(**/.env.e)",
+      "Edit(**/.env.ex)",
+      "Edit(**/.env.exa)",
+      "Edit(**/.env.exam)",
+      "Edit(**/.env.examp)",
+      "Edit(**/.env.exampl)"
     ]
   }
 }
