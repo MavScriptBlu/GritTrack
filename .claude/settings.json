@@ -16,6 +16,12 @@
       "Bash(git log *)",
       "Bash(git add *)"
     ],
+    "ask": [
+      "Bash(git add -*f*)",
+      "Bash(git add * -*f*)",
+      "Bash(git diff *--ou*)",
+      "Bash(git log *--ou*)"
+    ],
     "deny": [
       "Read(**/.env)",
       "Read(**/.env.local)",
