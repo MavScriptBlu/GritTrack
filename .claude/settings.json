@@ -24,23 +24,15 @@
     ],
     "deny": [
       "Read(**/.env)",
-      "Read(**/.env.local)",
       "Read(**/.env.*.local)",
-      "Read(**/.env.development)",
-      "Read(**/.env.dev)",
-      "Read(**/.env.test)",
-      "Read(**/.env.staging)",
-      "Read(**/.env.production)",
-      "Read(**/.env.prod)",
+      "Read(**/.env.[a-df-zA-DF-Z0-9_-]*)",
+      "Read(**/.env.e[a-wyzA-WYZ0-9_-]*)",
+      "Read(**/.env.ex[b-zB-Z0-9_-]*)",
       "Edit(**/.env)",
-      "Edit(**/.env.local)",
       "Edit(**/.env.*.local)",
-      "Edit(**/.env.development)",
-      "Edit(**/.env.dev)",
-      "Edit(**/.env.test)",
-      "Edit(**/.env.staging)",
-      "Edit(**/.env.production)",
-      "Edit(**/.env.prod)"
+      "Edit(**/.env.[a-df-zA-DF-Z0-9_-]*)",
+      "Edit(**/.env.e[a-wyzA-WYZ0-9_-]*)",
+      "Edit(**/.env.ex[b-zB-Z0-9_-]*)"
     ]
   }
 }
