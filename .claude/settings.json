@@ -28,11 +28,21 @@
       "Read(**/.env.[a-df-zA-DF-Z0-9_-]*)",
       "Read(**/.env.e[a-wyzA-WYZ0-9_-]*)",
       "Read(**/.env.ex[b-zB-Z0-9_-]*)",
+      "Read(**/.env.exa[abcdefghijklnopqrstuvwxyzABCDEFGHIJKLNOPQRSTUVWXYZ0-9_-]*)",
+      "Read(**/.env.exam[abcdefghijklmnoqrstuvwxyzABCDEFGHIJKLMNOQRSTUVWXYZ0-9_-]*)",
+      "Read(**/.env.examp[abcdefghijkmnopqrstuvwxyzABCDEFGHIJKMNOPQRSTUVWXYZ0-9_-]*)",
+      "Read(**/.env.exampl[abcdfghijklmnopqrstuvwxyzABCDFGHIJKLMNOPQRSTUVWXYZ0-9_-]*)",
+      "Read(**/.env.example?*)",
       "Edit(**/.env)",
       "Edit(**/.env.*.local)",
       "Edit(**/.env.[a-df-zA-DF-Z0-9_-]*)",
       "Edit(**/.env.e[a-wyzA-WYZ0-9_-]*)",
-      "Edit(**/.env.ex[b-zB-Z0-9_-]*)"
+      "Edit(**/.env.ex[b-zB-Z0-9_-]*)",
+      "Edit(**/.env.exa[abcdefghijklnopqrstuvwxyzABCDEFGHIJKLNOPQRSTUVWXYZ0-9_-]*)",
+      "Edit(**/.env.exam[abcdefghijklmnoqrstuvwxyzABCDEFGHIJKLMNOQRSTUVWXYZ0-9_-]*)",
+      "Edit(**/.env.examp[abcdefghijkmnopqrstuvwxyzABCDEFGHIJKMNOPQRSTUVWXYZ0-9_-]*)",
+      "Edit(**/.env.exampl[abcdfghijklmnopqrstuvwxyzABCDFGHIJKLMNOPQRSTUVWXYZ0-9_-]*)",
+      "Edit(**/.env.example?*)"
     ]
   }
 }
