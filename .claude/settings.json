@@ -21,12 +21,20 @@
       "Read(**/.env.local)",
       "Read(**/.env.*.local)",
       "Read(**/.env.development)",
+      "Read(**/.env.dev)",
+      "Read(**/.env.test)",
+      "Read(**/.env.staging)",
       "Read(**/.env.production)",
+      "Read(**/.env.prod)",
       "Edit(**/.env)",
       "Edit(**/.env.local)",
       "Edit(**/.env.*.local)",
       "Edit(**/.env.development)",
-      "Edit(**/.env.production)"
+      "Edit(**/.env.dev)",
+      "Edit(**/.env.test)",
+      "Edit(**/.env.staging)",
+      "Edit(**/.env.production)",
+      "Edit(**/.env.prod)"
     ]
   }
 }
