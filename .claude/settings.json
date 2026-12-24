@@ -47,6 +47,13 @@
       "Read(**/.env.exam)",
       "Read(**/.env.examp)",
       "Read(**/.env.exampl)",
+      "Read(**/.env.[.~]*)",
+      "Read(**/.env.e[.~]*)",
+      "Read(**/.env.ex[.~]*)",
+      "Read(**/.env.exa[.~]*)",
+      "Read(**/.env.exam[.~]*)",
+      "Read(**/.env.examp[.~]*)",
+      "Read(**/.env.exampl[.~]*)",
       "Edit(**/.env)",
       "Edit(**/.env.*.local)",
       "Edit(**/.env.[a-df-zA-DF-Z0-9_-]*)",
@@ -62,7 +69,14 @@
       "Edit(**/.env.exa)",
       "Edit(**/.env.exam)",
       "Edit(**/.env.examp)",
-      "Edit(**/.env.exampl)"
+      "Edit(**/.env.exampl)",
+      "Edit(**/.env.[.~]*)",
+      "Edit(**/.env.e[.~]*)",
+      "Edit(**/.env.ex[.~]*)",
+      "Edit(**/.env.exa[.~]*)",
+      "Edit(**/.env.exam[.~]*)",
+      "Edit(**/.env.examp[.~]*)",
+      "Edit(**/.env.exampl[.~]*)"
     ]
   }
 }
