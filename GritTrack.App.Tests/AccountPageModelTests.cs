@@ -11,11 +11,14 @@ public class AccountPageModelTests
     private readonly FakeAuthService _authService = new();
     private readonly FakeNavigationService _navigation = new();
 
+    // made up fresh every run, 36 characters
+    private readonly string _password = Guid.NewGuid().ToString();
+
     private CreateAccountPageModel CreateFilledInPage() => new(_authService, _navigation)
     {
         Email = "blu@example.com",
-        Password = "long-enough",
-        PasswordAgain = "long-enough"
+        Password = _password,
+        PasswordAgain = _password
     };
 
     // ---- create account ----
@@ -37,7 +40,7 @@ public class AccountPageModelTests
     [Fact]
     public void CreateAccount_EmptyBoxes_AllLightUp_AndNothingGetsSent()
     {
-        CreateAccountPageModel page = new CreateAccountPageModel(_authService, _navigation) { PasswordAgain = "something" };
+        CreateAccountPageModel page = new CreateAccountPageModel(_authService, _navigation) { PasswordAgain = _password };
 
         page.CreateAccountCommand.Execute(null);
 
@@ -97,7 +100,7 @@ public class AccountPageModelTests
     [Fact]
     public void SignIn_Works_GoesBack_AndLetsTheWaitingSaveCarryOn()
     {
-        LoginPageModel page = new LoginPageModel(_authService, _navigation) { Email = "blu@example.com", Password = "pw" };
+        LoginPageModel page = new LoginPageModel(_authService, _navigation) { Email = "blu@example.com", Password = _password };
 
         page.SignInCommand.Execute(null);
 

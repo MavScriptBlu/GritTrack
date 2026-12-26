@@ -56,10 +56,10 @@ public class CoursesApiTests : IDisposable
     [InlineData("api/courses")]
     [InlineData("api/courses?grade=A")]
     [InlineData("api/courses/1")]
-    public async Task Reading_WithoutToken_Returns401(string url)
+    public async Task Reading_WithoutToken_Returns401(string path)
     {
         // grades used to be public. not anymore
-        HttpResponseMessage response = await _client.GetAsync(url);
+        HttpResponseMessage response = await _client.GetAsync(path);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

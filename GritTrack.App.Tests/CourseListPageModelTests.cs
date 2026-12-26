@@ -151,7 +151,9 @@ public class CourseListPageModelTests
         public bool IsOffline => false;
         public int PendingCount => 0;
         public IReadOnlyList<string> Problems => Array.Empty<string>();
-        public event EventHandler? Changed { add { } remove { } }
+#pragma warning disable CS0067 // nothing here ever syncs, so nothing raises it
+        public event EventHandler? Changed;
+#pragma warning restore CS0067
         public Task<SyncResult> SyncAsync() => Task.FromResult(new SyncResult(0, 0, 0, false));
         public Task<int> DiscardProblemsAsync() => Task.FromResult(0);
     }

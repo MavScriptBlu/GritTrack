@@ -66,14 +66,17 @@ public class AccountService : IAccountService
 
         // no such account? check the password against a decoy anyway. skipping it would answer
         // faster, and that speed difference tells a stranger which emails have accounts
-        _decoyHash ??= _passwordHasher.HashPassword(new Account(), Guid.NewGuid().ToString());
         PasswordVerificationResult result = _passwordHasher.VerifyHashedPassword(
-            account ?? new Account(), account?.PasswordHash ?? _decoyHash, password);
+            account ?? new Account(), account?.PasswordHash ?? GetDecoyHash(_passwordHasher), password);
 
         return result == PasswordVerificationResult.Failed ? null : account;
     }
 
     // /* ---------- helpers ---------- */
+
+    /// <summary>The decoy, made once and kept. Hashing is slow on purpose, so making it every time would give it away.</summary>
+    private static string GetDecoyHash(IPasswordHasher<Account> passwordHasher)
+        => _decoyHash ??= passwordHasher.HashPassword(new Account(), Guid.NewGuid().ToString());
 
     /// <summary>One way to write every email, so capital letters never make a second account.</summary>
     private static string Normalize(string email) => email.Trim().ToLowerInvariant();

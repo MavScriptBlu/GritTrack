@@ -47,11 +47,11 @@ public class AccountsApiTests : IDisposable
         CreatedAt = DateTime.UtcNow
     };
 
-    private Task<HttpResponseMessage> RegisterAsync(string email = ApiFactory.Email, string password = ApiFactory.Password)
-        => _client.PostAsJsonAsync("api/auth/register", new { email, password });
+    private Task<HttpResponseMessage> RegisterAsync(string email = ApiFactory.Email, string? password = null)
+        => _client.PostAsJsonAsync("api/auth/register", new { email, password = password ?? ApiFactory.Password });
 
-    private Task<HttpResponseMessage> LoginAsync(string email = ApiFactory.Email, string password = ApiFactory.Password)
-        => _client.PostAsJsonAsync("api/auth/login", new { email, password });
+    private Task<HttpResponseMessage> LoginAsync(string email = ApiFactory.Email, string? password = null)
+        => _client.PostAsJsonAsync("api/auth/login", new { email, password = password ?? ApiFactory.Password });
 
     // a client that's signed in as a brand new account
     private async Task<HttpClient> CreateSignedInClientAsync(string email)
@@ -203,7 +203,7 @@ public class AccountsApiTests : IDisposable
         List<HttpStatusCode> answers = new List<HttpStatusCode>();
 
         for (int attempt = 0; attempt < 4; attempt++)
-            answers.Add((await client.PostAsJsonAsync("api/auth/login", new { email = "blu@example.com", password = "guess" })).StatusCode);
+            answers.Add((await client.PostAsJsonAsync("api/auth/login", new { email = "blu@example.com", password = ApiFactory.Password })).StatusCode);
 
         Assert.Equal(
             new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests },

@@ -11,7 +11,9 @@ internal class ApiFactory : WebApplicationFactory<Program>
 {
     // a throwaway login that only exists inside the test run
     public const string Email = "blu@example.com";
-    public const string Password = "test-only-password";
+
+    // made up fresh every run, so there's no password sitting in the repo
+    public static readonly string Password = Guid.NewGuid().ToString();
 
     private readonly bool _isAuthEnabled;
     private readonly int _attemptsPerMinute;
