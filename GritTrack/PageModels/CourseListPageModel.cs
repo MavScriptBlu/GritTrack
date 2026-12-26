@@ -100,20 +100,70 @@ namespace GritTrack.PageModels
 
         /// <summary>
         /// True when someone is logged in. GPA, grades and the what-if simulator only show
-        /// when this is true, cuz a signed out visitor isn't a student. they can browse
-        /// the classes, but the grades aren't theirs to see.
+        /// when this is true, cuz they belong to somebody.
         /// </summary>
         public bool IsSignedIn => _authService.IsSignedIn;
 
-        /// <summary>Tells the page the sign in state flipped so the button text and the grade stuff update.</summary>
+        private bool _needsSignIn;
+        /// <summary>
+        /// True when the courses are hidden until somebody signs in. Not the same as "signed out":
+        /// with login turned off on the server there's nobody to sign in as, and the list just shows.
+        /// </summary>
+        public bool NeedsSignIn
+        {
+            get => _needsSignIn;
+            set
+            {
+                if (SetProperty(ref _needsSignIn, value))
+                    OnPropertyChanged(nameof(ShowSyncCard));
+            }
+        }
+
+        /// <summary>Somebody signed in or out: wipe the last person off the screen, then load the new one's courses.</summary>
         private void OnSignInChanged()
         {
-            OnPropertyChanged(nameof(AuthButtonText));
-            OnPropertyChanged(nameof(IsSignedIn));
+            // the event can come from any thread, and all of this is on screen
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                OnPropertyChanged(nameof(AuthButtonText));
+                OnPropertyChanged(nameof(IsSignedIn));
 
-            // signing out with the simulator open would leave GPA numbers sitting on screen
-            if (!_authService.IsSignedIn)
-                IsSimulatorOpen = false;
+                ForgetEverythingOnScreen();
+                NeedsSignIn = !_authService.IsSignedIn;
+
+                if (_authService.IsSignedIn)
+                    _ = LoadCoursesAsync(forceReload: true);
+            });
+        }
+
+        /// <summary>Clears courses, grades, GPA boxes and messages, so none of it is there for the next person.</summary>
+        private void ForgetEverythingOnScreen()
+        {
+            // a load that's still running belongs to the last person. a new number makes it get ignored
+            _latestLoadNumber++;
+            _hasLoaded = false;
+            IsBusy = false;
+
+            IsSimulatorOpen = false;
+            SimulatedAssignments.Clear();
+            SimulatedCourseResults.Clear();
+            HasSimulatedAssignments = false;
+
+            IsConfirmingDelete = false;
+            PendingDeleteCourse = null;
+
+            _startingGpa = 0;
+            _startingCredits = 0;
+            StartingGpaInput = string.Empty;
+            StartingCreditsInput = string.Empty;
+            IsEditingStartingGpa = false;
+
+            SearchQuery = string.Empty;
+            SyncMessage = string.Empty;
+            ErrorMessage = string.Empty;
+
+            Courses.Clear();
+            RecalculateGpa();
         }
 
         /// <summary>One button does both: signed in = sign out, signed out = open the login page.</summary>
@@ -256,6 +306,9 @@ namespace GritTrack.PageModels
 
         private bool _hasLoaded;
 
+        // goes up with every load. only the newest one gets to touch the screen
+        private int _latestLoadNumber;
+
         // true while a preset button is setting every slider, so the math
         // runs once at the end instead of once per slider
         private bool _isApplyingPreset;
@@ -263,7 +316,7 @@ namespace GritTrack.PageModels
         // ---- offline mode: the "waiting to sync" card ----
 
         /// <summary>The card shows when we're offline, something is waiting, or the last sync has news.</summary>
-        public bool ShowSyncCard => _syncService.IsOffline || _syncService.PendingCount > 0 || HasSyncMessage;
+        public bool ShowSyncCard => !NeedsSignIn && (_syncService.IsOffline || _syncService.PendingCount > 0 || HasSyncMessage);
 
         public string SyncTitle => _syncService.PendingCount switch
         {
@@ -494,6 +547,7 @@ namespace GritTrack.PageModels
                 return;
             }
 
+            int loadNumber = ++_latestLoadNumber;
             IsBusy = true;
             ErrorMessage = string.Empty;
 
@@ -505,6 +559,13 @@ namespace GritTrack.PageModels
                 // ObservableCollection changes must happen on the main thread
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
+                    // somebody signed out or in while this was loading, so these aren't theirs to see
+                    if (loadNumber != _latestLoadNumber)
+                        return;
+
+                    NeedsSignIn = false;
+                    _hasLoaded = true;
+
                     Courses.Clear();
                     foreach (Course course in courses)
                         Courses.Add(course);
@@ -517,16 +578,25 @@ namespace GritTrack.PageModels
                     RecalculateGpa();
                     RaiseSyncProperties();
                 });
+            }
+            catch (AuthenticationRequiredException)
+            {
+                if (loadNumber != _latestLoadNumber)
+                    return;
 
-                _hasLoaded = true;
+                // signed out, or the login ran out. sign out all the way so nothing half works
+                NeedsSignIn = true;
+                await _authService.SignOutAsync();
             }
             catch (Exception)
             {
-                ErrorMessage = "Couldn't load your courses. Check that the API is running and try again.";
+                if (loadNumber == _latestLoadNumber)
+                    ErrorMessage = "Couldn't load your courses. Check that the API is running and try again.";
             }
             finally
             {
-                IsBusy = false;
+                if (loadNumber == _latestLoadNumber)
+                    IsBusy = false;
             }
         }
 

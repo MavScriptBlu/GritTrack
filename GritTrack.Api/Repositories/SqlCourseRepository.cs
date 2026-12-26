@@ -16,19 +16,22 @@ public class SqlCourseRepository : ICourseRepository
     }
 
     /// <inheritdoc />
-    public Task<List<Course>> GetAllAsync(CancellationToken cancellationToken)
-        => _context.Courses.AsNoTracking().OrderBy(course => course.Id).ToListAsync(cancellationToken);
+    public Task<List<Course>> GetAllAsync(Guid? ownerId, CancellationToken cancellationToken)
+        => _context.Courses.AsNoTracking()
+            .Where(course => course.OwnerId == ownerId)
+            .OrderBy(course => course.Id)
+            .ToListAsync(cancellationToken);
 
     /// <inheritdoc />
-    public Task<Course?> GetByIdAsync(int id, CancellationToken cancellationToken)
-        => _context.Courses.FirstOrDefaultAsync(course => course.Id == id, cancellationToken);
+    public Task<Course?> GetByIdAsync(Guid? ownerId, int id, CancellationToken cancellationToken)
+        => _context.Courses.FirstOrDefaultAsync(course => course.Id == id && course.OwnerId == ownerId, cancellationToken);
 
     /// <inheritdoc />
-    public Task<Course?> GetByCourseCodeAsync(string courseCode, CancellationToken cancellationToken)
+    public Task<Course?> GetByCourseCodeAsync(Guid? ownerId, string courseCode, CancellationToken cancellationToken)
     {
         // the column compares without caring about upper or lower case, same as the JSON repo
         string trimmedCode = courseCode.Trim();
-        return _context.Courses.FirstOrDefaultAsync(course => course.CourseCode == trimmedCode, cancellationToken);
+        return _context.Courses.FirstOrDefaultAsync(course => course.OwnerId == ownerId && course.CourseCode == trimmedCode, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -43,7 +46,7 @@ public class SqlCourseRepository : ICourseRepository
     /// <inheritdoc />
     public async Task<bool> UpdateAsync(Course course, CancellationToken cancellationToken)
     {
-        Course? stored = await _context.Courses.FirstOrDefaultAsync(existing => existing.Id == course.Id, cancellationToken);
+        Course? stored = await _context.Courses.FirstOrDefaultAsync(existing => existing.Id == course.Id && existing.OwnerId == course.OwnerId, cancellationToken);
         if (stored is null)
             return false;
 
@@ -56,9 +59,9 @@ public class SqlCourseRepository : ICourseRepository
     }
 
     /// <inheritdoc />
-    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(Guid? ownerId, int id, CancellationToken cancellationToken)
     {
-        Course? stored = await _context.Courses.FirstOrDefaultAsync(course => course.Id == id, cancellationToken);
+        Course? stored = await _context.Courses.FirstOrDefaultAsync(course => course.Id == id && course.OwnerId == ownerId, cancellationToken);
         if (stored is null)
             return false;
 
@@ -66,4 +69,10 @@ public class SqlCourseRepository : ICourseRepository
         await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    /// <inheritdoc />
+    public Task<int> ClaimUnownedAsync(Guid ownerId, CancellationToken cancellationToken)
+        => _context.Courses
+            .Where(course => course.OwnerId == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(course => course.OwnerId, ownerId), cancellationToken);
 }

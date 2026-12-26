@@ -15,8 +15,16 @@ namespace GritTrack.Services
         private readonly SemaphoreSlim _gate = new(1, 1);
         private Dictionary<int, List<Assignment>>? _assignmentsByCourseId;
 
-        /// <summary>Where the assignments file lives in the app's own folder.</summary>
-        private static string FilePath => Path.Combine(FileSystem.AppDataDirectory, "local-assignments.json");
+        /// <summary>The assignments file's name.</summary>
+        public const string FileName = "local-assignments.json";
+
+        private readonly string _filePath;
+
+        /// <summary>Takes the folder to keep the file in. each account gets its own (see AccountCourseRepository).</summary>
+        public LocalAssignmentStore(string folder)
+        {
+            _filePath = Path.Combine(folder, FileName);
+        }
 
         // /* ---------- reading ---------- */
 
@@ -143,9 +151,9 @@ namespace GritTrack.Services
 
             try
             {
-                if (File.Exists(FilePath))
+                if (File.Exists(_filePath))
                 {
-                    string json = await File.ReadAllTextAsync(FilePath);
+                    string json = await File.ReadAllTextAsync(_filePath);
                     _assignmentsByCourseId = JsonSerializer.Deserialize<Dictionary<int, List<Assignment>>>(json);
                 }
             }
@@ -158,10 +166,10 @@ namespace GritTrack.Services
         }
 
         /// <summary>Writes every course's assignments back to the file.</summary>
-        private static async Task WriteAsync(Dictionary<int, List<Assignment>> all)
+        private async Task WriteAsync(Dictionary<int, List<Assignment>> all)
         {
             string json = JsonSerializer.Serialize(all);
-            await File.WriteAllTextAsync(FilePath, json);
+            await File.WriteAllTextAsync(_filePath, json);
         }
     }
 }

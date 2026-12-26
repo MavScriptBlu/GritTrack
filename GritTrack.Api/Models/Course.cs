@@ -9,10 +9,13 @@ public class Course
     /// <summary>Auto-generated when the course is first saved.</summary>
     public int Id { get; set; }
 
+    /// <summary>The account this course belongs to. Null = made before accounts existed, or while login was off.</summary>
+    public Guid? OwnerId { get; set; }
+
     /// <summary>The course name, like "Data Structures".</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>The course code, like "CS201". Must be unique.</summary>
+    /// <summary>The course code, like "CS201". One person can't have it twice, but two people can both have it.</summary>
     public string CourseCode { get; set; } = string.Empty;
 
     /// <summary>Who teaches it. Optional.</summary>

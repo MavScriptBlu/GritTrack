@@ -5,7 +5,7 @@ namespace GritTrack.PageModels
 {
     /// <summary>
     /// The sign-in screen. Opens when a save or delete needs a login (and it carries
-    /// on after signing in), or from the "Sign in" button in the top bar.
+    /// on after signing in), or from a "Sign in" button. No account yet? It leads to the create account page.
     /// </summary>
     public class LoginPageModel : BaseViewModel
     {
@@ -14,7 +14,7 @@ namespace GritTrack.PageModels
         private readonly IAuthService _authService;
         private readonly INavigationService _navigation;
 
-        /// <summary>Takes the login and navigation services and wires up the two buttons.</summary>
+        /// <summary>Takes the login and navigation services and wires up the buttons.</summary>
         public LoginPageModel(IAuthService authService, INavigationService navigation)
         {
             _authService = authService;
@@ -23,29 +23,30 @@ namespace GritTrack.PageModels
             // Sign In and Try Again run the same code
             SignInCommand = new RelayCommand(() => _ = SignInAsync());
             CancelCommand = new RelayCommand(() => _ = CancelAsync());
+            CreateAccountCommand = new RelayCommand(() => _ = OpenCreateAccountAsync());
         }
 
         // /* ---------- the two boxes ---------- */
 
         // typing in a box wipes that box's error, same as the course form
-        private string _userName = string.Empty;
-        /// <summary>What's typed in the user name box.</summary>
-        public string UserName
+        private string _email = string.Empty;
+        /// <summary>What's typed in the email box.</summary>
+        public string Email
         {
-            get => _userName;
+            get => _email;
             set
             {
-                if (SetProperty(ref _userName, value))
-                    UserNameError = string.Empty;
+                if (SetProperty(ref _email, value))
+                    EmailError = string.Empty;
             }
         }
 
-        private string _userNameError = string.Empty;
-        /// <summary>The red line under the user name box. Empty means it's fine.</summary>
-        public string UserNameError
+        private string _emailError = string.Empty;
+        /// <summary>The red line under the email box. Empty means it's fine.</summary>
+        public string EmailError
         {
-            get => _userNameError;
-            set => SetProperty(ref _userNameError, value);
+            get => _emailError;
+            set => SetProperty(ref _emailError, value);
         }
 
         // the password lives only in this property while the page is open.
@@ -103,6 +104,8 @@ namespace GritTrack.PageModels
         public RelayCommand SignInCommand { get; }
         /// <summary>The Cancel button.</summary>
         public RelayCommand CancelCommand { get; }
+        /// <summary>The "Create an account" button.</summary>
+        public RelayCommand CreateAccountCommand { get; }
 
         /// <summary>Checks both boxes, tries the login, then goes back and lets the waiting save or delete carry on.</summary>
         private async Task SignInAsync()
@@ -111,10 +114,10 @@ namespace GritTrack.PageModels
                 return;
 
             // flag every empty box at once so it's clear exactly what's missing
-            UserNameError = string.IsNullOrWhiteSpace(UserName) ? "User name is required." : string.Empty;
+            EmailError = string.IsNullOrWhiteSpace(Email) ? "Email is required." : string.Empty;
             PasswordError = string.IsNullOrEmpty(Password) ? "Password is required." : string.Empty;
 
-            if (UserNameError.Length > 0 || PasswordError.Length > 0)
+            if (EmailError.Length > 0 || PasswordError.Length > 0)
             {
                 ErrorMessage = string.Empty;
                 return;
@@ -125,7 +128,7 @@ namespace GritTrack.PageModels
 
             try
             {
-                await _authService.SignInAsync(UserName.Trim(), Password);
+                await _authService.SignInAsync(Email, Password);
             }
             catch (ApiRequestException exception)
             {
@@ -143,6 +146,16 @@ namespace GritTrack.PageModels
             // so the two don't try to navigate at the same moment
             await _navigation.GoToAsync(Routes.Back);
             _authService.CompleteLogin(true);
+        }
+
+        /// <summary>Opens the create account page on top of this one. Whatever is waiting on a login keeps waiting.</summary>
+        private async Task OpenCreateAccountAsync()
+        {
+            if (IsBusy)
+                return;
+
+            Password = string.Empty;
+            await _navigation.GoToAsync(Routes.CreateAccount);
         }
 
         /// <summary>Wipes the password, goes back, and tells the waiting save or delete the login didn't happen.</summary>

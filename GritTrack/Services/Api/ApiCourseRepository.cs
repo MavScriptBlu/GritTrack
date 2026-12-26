@@ -11,23 +11,28 @@ namespace GritTrack.Services.Api
     {
         // /* ---------- setup ---------- */
 
+        /// <summary>The name of the HttpClient used for course calls (set up in MauiProgram.cs).</summary>
+        public const string HttpClientName = "GritTrackCourses";
+
         private readonly HttpClient _client;
 
         private readonly LocalAssignmentStore _assignmentStore;
+        private readonly Guid? _accountId;
 
-        /// <summary>Dependency injection hands over the HttpClient for the API and the on-phone assignment store.</summary>
-        public ApiCourseRepository(HttpClient client, LocalAssignmentStore assignmentStore)
+        /// <summary>Takes the HttpClient for the API, the on-phone assignment store, and whose courses these are (null = nobody signed in).</summary>
+        public ApiCourseRepository(HttpClient client, LocalAssignmentStore assignmentStore, Guid? accountId = null)
         {
             _client = client;
             _assignmentStore = assignmentStore;
+            _accountId = accountId;
         }
 
         // /* ---------- courses (API) ---------- */
 
-        /// <summary>Pulls every course from the API, then hangs each one's saved assignments on it.</summary>
+        /// <summary>Pulls all of my courses from the API, then hangs each one's saved assignments on it.</summary>
         public async Task<List<Course>> GetCoursesAsync()
         {
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "api/courses");
+            using HttpRequestMessage request = CreateRequest(HttpMethod.Get, "api/courses");
             using HttpResponseMessage response = await ApiResponseReader.SendAsync(_client, request);
             await ApiResponseReader.EnsureSuccessAsync(response);
 
@@ -45,12 +50,10 @@ namespace GritTrack.Services.Api
         {
             bool isNew = course.ID == 0;
 
-            using HttpRequestMessage request = new HttpRequestMessage(
+            using HttpRequestMessage request = CreateRequest(
                 isNew ? HttpMethod.Post : HttpMethod.Put,
-                isNew ? "api/courses" : $"api/courses/{course.ID}")
-            {
-                Content = JsonContent.Create(CourseRequest.From(course), options: ApiResponseReader.JsonOptions)
-            };
+                isNew ? "api/courses" : $"api/courses/{course.ID}");
+            request.Content = JsonContent.Create(CourseRequest.From(course), options: ApiResponseReader.JsonOptions);
 
             using HttpResponseMessage response = await ApiResponseReader.SendAsync(_client, request);
             await ApiResponseReader.EnsureSuccessAsync(response);
@@ -65,11 +68,19 @@ namespace GritTrack.Services.Api
         /// <summary>Deletes the course on the server, then clears out its assignments on the phone.</summary>
         public async Task DeleteCourseAsync(int courseId)
         {
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Delete, $"api/courses/{courseId}");
+            using HttpRequestMessage request = CreateRequest(HttpMethod.Delete, $"api/courses/{courseId}");
             using HttpResponseMessage response = await ApiResponseReader.SendAsync(_client, request);
             await ApiResponseReader.EnsureSuccessAsync(response);
 
             await _assignmentStore.RemoveCourseAsync(courseId);
+        }
+
+        /// <summary>Starts a request with a tag saying whose it is, so BearerTokenHandler can catch a switched account.</summary>
+        private HttpRequestMessage CreateRequest(HttpMethod method, string path)
+        {
+            HttpRequestMessage request = new HttpRequestMessage(method, path);
+            request.Options.Set(BearerTokenHandler.AccountIdKey, _accountId);
+            return request;
         }
 
         // /* ---------- assignments (on the phone) ---------- */

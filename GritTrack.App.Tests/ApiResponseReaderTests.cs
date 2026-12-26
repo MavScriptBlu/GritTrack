@@ -75,7 +75,7 @@ public class ApiResponseReaderTests
 
         AuthenticationRequiredException exception = await Assert.ThrowsAsync<AuthenticationRequiredException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
-        Assert.Equal("Sign in to make changes.", exception.Message);
+        Assert.Equal("Sign in to see and change your courses.", exception.Message);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class ApiResponseReaderTests
 
         ApiValidationException exception = await Assert.ThrowsAsync<ApiValidationException>(() => ApiResponseReader.EnsureSuccessAsync(response));
 
-        Assert.Equal(new[] { "Some of the course details aren't valid." }, exception.Messages);
+        Assert.Equal(new[] { "Some of what you typed isn't valid." }, exception.Messages);
     }
 
     [Fact]

@@ -50,6 +50,8 @@ Until it can, Import saves them on the phone. The hub calls `ICourseRepository.S
 
 **Re-importing is safe.** An assignment counts as a duplicate when its title (trimmed, ignoring upper/lower case) and its due day (time of day ignored) match one the course already has. The same rule also catches two identical lines in one paste. `SaveAssignmentsLocalAsync` gives back an `AssignmentImportResult` (`AddedCount`, `SkippedCount`, `AddedAssignments`) and the status says things like "Imported 12 assignment(s) to Web Development I (3 duplicate(s) skipped)." If everything was already there it says nothing new went in. The rule lives in one place, `AssignmentDuplicateRule` in `Services/AssignmentImportResult.cs`, so the future batch endpoint can copy it.
 
+The file is kept per account (`accounts/<account id>/local-assignments.json`). If a different person signs in during an import, the hub reloads and asks them to pick one of their own courses.
+
 Import checks sign-in first (`IsSignedIn`, then `RequestLoginAsync`), because a local save never hits the server, so `RunWriteAsync` would never ask for a login. After a good save the preview and the paste box clear, Import locks again, and the status says how many were saved to which course.
 
 When the API gets an assignments endpoint, swap the body of `SaveAssignmentsLocalAsync` (the `// TODO: Swap to batch POST /api/courses/{courseId}/assignments` marker) for the HTTP call, then delete `LocalAssignmentStore`. The page model doesn't change.

@@ -1,7 +1,7 @@
 # GritTrack API
 
 The back end for GritTrack. It stores courses in **a JSON file or SQL Server** (you pick), and
-every create, update and delete needs a **login token** (you can turn that off for a demo).
+every course belongs to an **account**. You need a login token to see or change yours.
 The MAUI app only ever talks to this API over HTTP. It never touches SQL Server.
 
 ## Endpoints
@@ -15,7 +15,7 @@ These are checked on POST and PUT. Break one and you get a 400 with the message.
 | Field | Rule |
 | --- | --- |
 | `name` | Required. 100 characters max. |
-| `courseCode` | Required. 10 characters max. Has to be unique (spaces around it and upper/lower case don't count). |
+| `courseCode` | Required. 10 characters max. You can't have the same one twice, but two people can (spaces around it and upper/lower case don't count). |
 | `instructor` | Optional. 100 characters max. |
 | `credits` | 0 to 6. |
 | `currentGrade` | Required. A letter grade from A to F, like `A-`, `B+` or `F`. |
@@ -29,18 +29,26 @@ All in `appsettings.json` unless noted.
 | Setting | Values | What it does |
 | --- | --- | --- |
 | `DataSource` | `Json` or `SqlServer` | Where courses live. Picked once at startup. |
-| `Auth:Enabled` | `true` or `false` (ships as `false`) | `true`: writes need a token. `false`: anyone can write and `/api/auth/login` answers 404. It ships `false` so a fresh clone starts with no setup. Turn it on with `Auth__Enabled=true` after step 4. |
-| `Auth:DemoUserName` | text (default `demo`) | The one demo account. Not a secret. |
-| `Auth:SigningKey` | long random text | **Secret.** Signs the tokens. User Secrets only. |
-| `Auth:DemoPassword` | text | **Secret.** The demo account's password. User Secrets only. |
+| `Auth:Enabled` | `true` or `false` (ships as `true`) | `true`: you need an account, and you only see your own courses. `false`: no accounts, anyone can change the courses nobody owns, and the account calls answer 404. |
+| `Auth:TokenMinutes` | number (default `10080`) | How long a login lasts. The default is a week. |
+| `Auth:AttemptsPerMinute` | number (default `20`) | How many times one address can try to log in or sign up in a minute before it gets a 429. |
+| `Auth:SigningKey` | long random text | **Secret.** Signs the tokens. User Secrets only. Leave it out in Development and the API makes a new one each time it starts. |
 | `MSSQL_SA_PASSWORD` | text | **Secret.** The SQL Server password. `.env` file (or User Secrets). |
 
 You can override any setting for one run with an environment variable, for example
 `DataSource=SqlServer` or `Auth__Enabled=false`, without editing a file.
 
 **No secrets are ever committed.** `.env`, `Data/*.json` and `Data/*.tmp` are gitignored.
-The signing key and demo password live in `dotnet user-secrets` on your machine only.
-If `Auth:Enabled` is `true` and a secret is missing, the app refuses to start and tells you which one. With the shipped default (`false`) no secret is needed to start.
+The signing key lives in `dotnet user-secrets` on your machine only.
+Outside of Development, a missing signing key stops the API from starting and it tells you why.
+
+### Accounts
+
+- Passwords are 8 to 128 characters and get hashed before they are saved. The real password is never stored or logged.
+- Accounts live next to the courses: `Data/accounts.json` in JSON mode, the `Accounts` table in SQL Server. Both are private, the JSON file is gitignored.
+- Courses from before accounts existed have no owner. The first account made gets them. Back up `Data/courses.json` or the database first.
+- JSON and SQL Server each keep their own accounts, so switching `DataSource` means making an account there too.
+- There is no password reset yet.
 
 ## From a fresh clone to a running app
 
@@ -65,8 +73,8 @@ lower case and a number. Stick to letters and numbers so it is safe inside a con
 
 `.env.example` also lists the optional overrides the API reads (`DataSource`, `Database__Server`, `Database__Name`,
 `Auth__Enabled`), all commented out. Leave them alone unless you want something other than the defaults in
-`appsettings.json`. If you change `SQL_PORT`, change `Database__Server` to the same port. The signing key and demo
-password never go in `.env`, they stay in User Secrets.
+`appsettings.json`. If you change `SQL_PORT`, change `Database__Server` to the same port. The signing key
+never goes in `.env`, it stays in User Secrets.
 
 ### 3. Start SQL Server
 
@@ -78,14 +86,13 @@ docker compose ps
 Wait until the container shows **healthy** (about 30 seconds the first time). The data lives in a
 named volume (`gritrack-sql-data`), so it survives restarts. To wipe it: `docker compose down -v`.
 
-### 4. The login secrets (User Secrets), only if you want login ON
+### 4. A signing key (User Secrets), so logins survive a restart
 
-A fresh clone starts with login OFF, so you can skip this and still run everything. To try login, run these from the `GritTrack.Api` folder. Use your own values. Make the signing key long (32+ characters).
+You can skip this and still log in. Without it the API makes a new key every time it starts, and everybody has to sign in again. Use your own value and make it long (32+ characters).
 
 ```bash
 cd GritTrack.Api
 dotnet user-secrets set "Auth:SigningKey" "<long random text, 32+ characters>"
-dotnet user-secrets set "Auth:DemoPassword" "<the password you want for the demo user>"
 ```
 
 User Secrets are only read when `ASPNETCORE_ENVIRONMENT=Development`, which the launch profile already sets.
@@ -110,10 +117,10 @@ The first two log lines tell you the mode. A fresh clone says:
 
 ```
 Data source: Json
-Auth: OFF
+Auth: ON
 ```
 
-With login on (`$env:Auth__Enabled = "true"` first, after step 4) it says `Auth: ON`.
+With `$env:Auth__Enabled = "false"` first, it says `Auth: OFF`.
 
 It listens on `https://localhost:5227` (and `http://localhost:5228`). The OpenAPI document is at `/openapi/v1.json`.
 If your browser or newman complains about the certificate, run `dotnet dev-certs https --trust` once.
@@ -126,11 +133,13 @@ Edit `"DataSource"` in `appsettings.json` (`"Json"` or `"SqlServer"`) and restar
 $env:DataSource = "SqlServer"; dotnet run --project GritTrack.Api
 ```
 
-JSON mode keeps its data in `Data/courses.json` (created on first write, gitignored).
+JSON mode keeps its data in `Data/courses.json` and `Data/accounts.json` (created on first write, gitignored).
 
 ### 8. Turn login on or off
 
-It ships off. Flip `"Auth": { "Enabled": ... }` in `appsettings.json`, or for one run: `$env:Auth__Enabled = "true"` (on) or `"false"` (off).
+It ships on. Flip `"Auth": { "Enabled": ... }` in `appsettings.json`, or for one run: `$env:Auth__Enabled = "true"` (on) or `"false"` (off).
+
+Off means no accounts at all: anyone can see and change the courses nobody owns, and everybody's own courses stay hidden. It's only for poking around on your own PC.
 
 ## Postman
 
@@ -143,18 +152,19 @@ Files in `postman/`:
 Import these from `GritTrack.Api/postman/`.
 
 **In Postman:** import all three files, pick the environment that matches how the API is running, and run the
-collection in the Collection Runner. For the Auth ON environment, type the demo password into the
-`demoPassword` value (it ships empty on purpose). For Auth OFF you can leave it empty: "Login - correct password"
-fills in a stand-in for itself, because the API still wants *some* password in the body before it answers 404.
+collection in the Collection Runner. For the Auth ON environment, type any password of 8+ characters into the
+`testPassword` value (it ships empty on purpose). The first run makes a `postman@example.com` account with it, so use the
+same one after that. **Make your own account first**, because the first one ever made gets the old courses.
+For Auth OFF you can leave it empty: the account requests fill in a stand-in, because the API still wants *some* password in the body before it answers 404.
 Every request is green in both modes, with either data source.
-The only things that change with the switch: login (404 when auth is off) and writes without a token
+The only things that change with the switch: the account calls (404 when auth is off) and anything without a token
 (401 when auth is on). The collection creates its own test courses and deletes them at the end.
 
 **From the command line** (newman):
 
 ```bash
 npm install -g newman
-newman run postman/GritTrack.postman_collection.json -e postman/GritTrack-AuthOn.postman_environment.json --env-var "demoPassword=<your demo password>" --insecure
+newman run postman/GritTrack.postman_collection.json -e postman/GritTrack-AuthOn.postman_environment.json --env-var "testPassword=<your test password>" --insecure
 newman run postman/GritTrack.postman_collection.json -e postman/GritTrack-AuthOff.postman_environment.json --insecure
 ```
 
@@ -181,7 +191,9 @@ Debug builds accept the ASP.NET development certificate on those addresses. This
 
 | Problem | Try this |
 | --- | --- |
-| `Auth:Enabled is true but Auth:SigningKey is missing...` | Do step 4, and run from a Development environment (the launch profile does that). Or leave `Auth:Enabled` on `false` (the default). |
+| `Auth:Enabled is true but Auth:SigningKey is missing...` | You're not in a Development environment, so the API won't make up a key for you. Set `Auth__SigningKey`, or run it with the launch profile. |
+| Everybody has to sign in again after the API restarts | No signing key is saved, so it made a new one. Do step 4. |
+| `That's a lot of tries in a row` (429) | Too many logins in one minute. Wait a minute. |
 | `DataSource is SqlServer but MSSQL_SA_PASSWORD is not set` | Do step 2. The API looks for `.env` in the current folder and every parent folder. |
 | `docker compose up` says `set MSSQL_SA_PASSWORD in .env` | Do step 2 first. |
 | Container never becomes healthy | `docker compose logs sql`. The password probably breaks SQL Server's rules (too short, no number). After fixing `.env`, run `docker compose down -v` and start again. |

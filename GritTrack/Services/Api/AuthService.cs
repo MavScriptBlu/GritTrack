@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 
 namespace GritTrack.Services.Api
@@ -16,7 +17,8 @@ namespace GritTrack.Services.Api
         // the names the login is saved under in secure storage
         private const string TokenKey = "grittrack_token";
         private const string ExpiresKey = "grittrack_token_expires";
-        private const string UserNameKey = "grittrack_user";
+        private const string EmailKey = "grittrack_user";
+        private const string AccountIdKey = "grittrack_account";
 
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly INavigationService _navigation;
@@ -42,25 +44,31 @@ namespace GritTrack.Services.Api
         /// <summary>True while there's a token that hasn't run out.</summary>
         public bool IsSignedIn => _token is not null && _expiresAtUtc > DateTime.UtcNow;
 
-        /// <summary>Who is signed in, or an empty string when nobody is.</summary>
-        public string UserName { get; private set; } = string.Empty;
+        /// <summary>The email of who is signed in, or an empty string when nobody is.</summary>
+        public string Email { get; private set; } = string.Empty;
+
+        /// <summary>Which account is signed in. Stays put when the token runs out, only signing out clears it.</summary>
+        public Guid? AccountId { get; private set; }
 
         // /* ---------- signing in and out ---------- */
 
-        /// <summary>Loads the saved login from secure storage. an expired or missing one starts signed out.</summary>
+        /// <summary>Loads the saved login from secure storage. an expired, missing or old demo one starts signed out.</summary>
         public async Task RestoreAsync()
         {
             try
             {
                 string? token = await SecureStorage.Default.GetAsync(TokenKey);
                 string? expires = await SecureStorage.Default.GetAsync(ExpiresKey);
-                string? userName = await SecureStorage.Default.GetAsync(UserNameKey);
+                string? email = await SecureStorage.Default.GetAsync(EmailKey);
+                string? savedAccountId = await SecureStorage.Default.GetAsync(AccountIdKey);
 
-                if (token is not null && DateTime.TryParse(expires, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime expiresAtUtc))
+                // no account id = a login saved back when there was only the demo user. that one doesn't count
+                if (token is not null && Guid.TryParse(savedAccountId, out Guid accountId) && DateTime.TryParse(expires, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime expiresAtUtc))
                 {
                     _token = token;
                     _expiresAtUtc = expiresAtUtc;
-                    UserName = userName ?? string.Empty;
+                    Email = email ?? string.Empty;
+                    AccountId = accountId;
                 }
             }
             catch (Exception)
@@ -77,40 +85,48 @@ namespace GritTrack.Services.Api
         /// <summary>The token, or null when signed out or it ran out.</summary>
         public Task<string?> GetTokenAsync() => Task.FromResult(IsSignedIn ? _token : null);
 
-        /// <summary>Sends the login to the API and saves the token it hands back. the password is never saved.</summary>
-        public async Task SignInAsync(string userName, string password)
+        /// <summary>Signs in with an email and password. the password is never saved.</summary>
+        public Task SignInAsync(string email, string password) => SendLoginAsync("api/auth/login", email, password);
+
+        /// <summary>Makes a new account. the API answers with a token too, so they're signed in right away.</summary>
+        public Task RegisterAsync(string email, string password) => SendLoginAsync("api/auth/register", email, password);
+
+        /// <summary>Signing in and signing up send the same thing and get the same thing back, so they share this.</summary>
+        private async Task SendLoginAsync(string path, string email, string password)
         {
             HttpClient client = _httpClientFactory.CreateClient(HttpClientName);
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "api/auth/login")
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, path)
             {
-                Content = JsonContent.Create(new LoginRequest { UserName = userName, Password = password }, options: ApiResponseReader.JsonOptions)
+                Content = JsonContent.Create(new LoginRequest { Email = email.Trim(), Password = password }, options: ApiResponseReader.JsonOptions)
             };
 
             using HttpResponseMessage response = await ApiResponseReader.SendAsync(client, request);
 
-            // 401 here means a wrong user name or password, not "log in first"
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                throw new ApiValidationException(new[] { "User name or password is wrong." });
+            // 401 here means a wrong email or password, not "log in first"
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                throw new ApiValidationException(new[] { "Email or password is wrong." });
 
             // 404 means the auth endpoint itself isn't available (Auth:Enabled is false)
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                throw new ApiRequestException("Authentication is turned off on the server. Writes don't need a login right now.");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                throw new ApiRequestException("Accounts are turned off on the server, so there's nothing to sign in to right now.");
 
             await ApiResponseReader.EnsureSuccessAsync(response);
 
             LoginResponse? login = await response.Content.ReadFromJsonAsync<LoginResponse>(ApiResponseReader.JsonOptions);
-            if (login is null || string.IsNullOrWhiteSpace(login.Token))
+            if (login is null || string.IsNullOrWhiteSpace(login.Token) || login.AccountId == Guid.Empty)
                 throw new ApiRequestException("The server answered, but not with a login. Try again.");
 
             _token = login.Token;
             _expiresAtUtc = login.ExpiresAtUtc.ToUniversalTime();
-            UserName = userName.Trim();
+            Email = login.Email;
+            AccountId = login.AccountId;
 
             try
             {
                 await SecureStorage.Default.SetAsync(TokenKey, _token);
                 await SecureStorage.Default.SetAsync(ExpiresKey, _expiresAtUtc.ToString("O"));
-                await SecureStorage.Default.SetAsync(UserNameKey, UserName);
+                await SecureStorage.Default.SetAsync(EmailKey, Email);
+                await SecureStorage.Default.SetAsync(AccountIdKey, login.AccountId.ToString());
             }
             catch (Exception)
             {
@@ -151,12 +167,18 @@ namespace GritTrack.Services.Api
         /// <summary>Runs a write, and if the server wants a login first, asks for one and tries the write once more.</summary>
         public async Task<T> RunWriteAsync<T>(Func<Task<T>> write)
         {
+            Guid? startedAs = AccountId;
+
             try
             {
                 return await write();
             }
             catch (AuthenticationRequiredException)
             {
+                // the answer came back after somebody else signed in. don't kick them out over it
+                if (AccountId != startedAs)
+                    throw new LoginCancelledException();
+
                 // no token, or an old one the server turned down: forget it, ask for a new login
                 await ClearAsync();
 
@@ -176,13 +198,15 @@ namespace GritTrack.Services.Api
 
             _token = null;
             _expiresAtUtc = DateTime.MinValue;
-            UserName = string.Empty;
+            Email = string.Empty;
+            AccountId = null;
 
             try
             {
                 SecureStorage.Default.Remove(TokenKey);
                 SecureStorage.Default.Remove(ExpiresKey);
-                SecureStorage.Default.Remove(UserNameKey);
+                SecureStorage.Default.Remove(EmailKey);
+                SecureStorage.Default.Remove(AccountIdKey);
             }
             catch (Exception)
             {

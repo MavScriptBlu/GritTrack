@@ -32,11 +32,11 @@ public class CoursesApiTests : IDisposable
         CurrentGrade = grade
     };
 
-    // logs in as the demo user and puts the token on every request after
+    // makes the test account and puts its token on every request after
     private async Task SignInAsync()
     {
-        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/login",
-            new LoginRequestDto { UserName = ApiFactory.DemoUserName, Password = ApiFactory.DemoPassword });
+        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/register",
+            new RegisterRequestDto { Email = ApiFactory.Email, Password = ApiFactory.Password });
         response.EnsureSuccessStatusCode();
 
         LoginResponseDto? login = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
@@ -50,61 +50,35 @@ public class CoursesApiTests : IDisposable
         return (await response.Content.ReadFromJsonAsync<CourseResponseDto>())!;
     }
 
-    // ---- login ----
+    // ---- reading needs a token too ----
 
-    [Fact]
-    public async Task Login_WithCorrectCredentials_ReturnsToken()
+    [Theory]
+    [InlineData("api/courses")]
+    [InlineData("api/courses?grade=A")]
+    [InlineData("api/courses/1")]
+    public async Task Reading_WithoutToken_Returns401(string path)
     {
-        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/login",
-            new LoginRequestDto { UserName = ApiFactory.DemoUserName, Password = ApiFactory.DemoPassword });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        LoginResponseDto? login = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
-        Assert.False(string.IsNullOrWhiteSpace(login!.Token));
-        Assert.True(login.ExpiresAtUtc > DateTime.UtcNow);
-    }
-
-    [Fact]
-    public async Task Login_WithWrongPassword_Returns401()
-    {
-        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/login",
-            new LoginRequestDto { UserName = ApiFactory.DemoUserName, Password = "nope" });
+        // grades used to be public. not anymore
+        HttpResponseMessage response = await _client.GetAsync(path);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task Login_WithMissingFields_Returns400()
+    public async Task GetAll_WithGarbageToken_Returns401()
     {
-        HttpResponseMessage response = await _client.PostAsJsonAsync("api/auth/login", new { });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    // ---- reading is public ----
-
-    [Fact]
-    public async Task GetAll_WithoutToken_Returns200()
-    {
-        HttpResponseMessage response = await _client.GetAsync("api/courses");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task GetAll_WithGarbageToken_StillReturns200()
-    {
-        // the app sends its token on every request. a bad one must not block browsing
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-a-real-token");
 
         HttpResponseMessage response = await _client.GetAsync("api/courses");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
     public async Task GetById_WhenMissing_Returns404()
     {
+        await SignInAsync();
+
         HttpResponseMessage response = await _client.GetAsync("api/courses/999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

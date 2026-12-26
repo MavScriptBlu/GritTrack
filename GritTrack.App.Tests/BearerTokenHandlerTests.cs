@@ -5,7 +5,7 @@ using GritTrack.Services.Api;
 namespace GritTrack.App.Tests;
 
 // the handler stamps the login token on every request once signed in, reads too (Project 4 cleanup).
-// signed out, everything still goes out with no header: reads are public, writes get a 401 and the app opens the login page
+// signed out, everything still goes out with no header: the server answers 401 and the app asks for a sign in
 public class BearerTokenHandlerTests
 {
     // runs one request through the handler and returns what actually went out
@@ -55,7 +55,7 @@ public class BearerTokenHandlerTests
     [InlineData("HEAD")]
     public async Task Reads_StillGoOut_WithNoAuthorizationHeader_WhenYouAreSignedOut(string methodName)
     {
-        // browsing is public, so the course list still shows when signed out
+        // the server is the one that says no. with login turned off there, this is how the list still shows
         FakeAuthService authService = new FakeAuthService { Token = null };
 
         RecordedRequest sent = await SendThroughHandler(authService, new HttpMethod(methodName));
@@ -95,6 +95,22 @@ public class BearerTokenHandlerTests
             (await invoker.SendAsync(second, CancellationToken.None)).Dispose();
 
         Assert.Equal(new[] { "Bearer first", "Bearer second" }, inner.Requests.Select(sent => sent.Authorization));
+    }
+
+    [Fact]
+    public async Task ARequestForOneAccount_NeverGoesOutOnceSomebodyElseSignedIn()
+    {
+        Guid me = Guid.NewGuid();
+        FakeAuthService authService = new FakeAuthService { Token = "their.token", AccountId = Guid.NewGuid() };
+        StubHttpMessageHandler inner = StubHttpMessageHandler.Always(HttpStatusCode.OK);
+        BearerTokenHandler handler = new BearerTokenHandler(authService) { InnerHandler = inner };
+        using HttpMessageInvoker invoker = new HttpMessageInvoker(handler);
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "https://localhost:5227/api/courses");
+        request.Options.Set(BearerTokenHandler.AccountIdKey, me);
+
+        await Assert.ThrowsAsync<LoginCancelledException>(() => invoker.SendAsync(request, CancellationToken.None));
+
+        Assert.Empty(inner.Requests);
     }
 
     [Fact]

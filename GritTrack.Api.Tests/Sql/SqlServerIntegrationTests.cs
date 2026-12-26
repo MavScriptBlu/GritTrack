@@ -3,6 +3,8 @@ using GritTrack.Api.Models;
 using GritTrack.Api.Repositories;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace GritTrack.Api.Tests.Sql;
 
@@ -148,7 +150,7 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
         }
 
         await using GritTrackDbContext readContext = _database.CreateContext();
-        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(savedId, CancellationToken.None);
+        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(null, savedId, CancellationToken.None);
 
         Assert.NotNull(found);
         Assert.Equal("Databases", found.Name);
@@ -164,7 +166,7 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     {
         await using GritTrackDbContext context = _database.CreateContext();
 
-        Course? found = await new SqlCourseRepository(context).GetByIdAsync(int.MaxValue, CancellationToken.None);
+        Course? found = await new SqlCourseRepository(context).GetByIdAsync(null, int.MaxValue, CancellationToken.None);
 
         Assert.Null(found);
     }
@@ -177,7 +179,7 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
             await new SqlCourseRepository(writeContext).AddAsync(NewCourse(courseCode), CancellationToken.None);
 
         await using GritTrackDbContext readContext = _database.CreateContext();
-        Course? found = await new SqlCourseRepository(readContext).GetByCourseCodeAsync(courseCode.ToLowerInvariant(), CancellationToken.None);
+        Course? found = await new SqlCourseRepository(readContext).GetByCourseCodeAsync(null, courseCode.ToLowerInvariant(), CancellationToken.None);
 
         Assert.NotNull(found);
         Assert.Equal(courseCode, found.CourseCode);
@@ -191,7 +193,7 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
             await new SqlCourseRepository(writeContext).AddAsync(NewCourse(courseCode), CancellationToken.None);
 
         await using GritTrackDbContext readContext = _database.CreateContext();
-        Course? found = await new SqlCourseRepository(readContext).GetByCourseCodeAsync($"  {courseCode}  ", CancellationToken.None);
+        Course? found = await new SqlCourseRepository(readContext).GetByCourseCodeAsync(null, $"  {courseCode}  ", CancellationToken.None);
 
         Assert.NotNull(found);
     }
@@ -201,7 +203,7 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     {
         await using GritTrackDbContext context = _database.CreateContext();
 
-        Course? found = await new SqlCourseRepository(context).GetByCourseCodeAsync("NOPE-NOPE", CancellationToken.None);
+        Course? found = await new SqlCourseRepository(context).GetByCourseCodeAsync(null, "NOPE-NOPE", CancellationToken.None);
 
         Assert.Null(found);
     }
@@ -219,7 +221,7 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
         }
 
         await using GritTrackDbContext readContext = _database.CreateContext();
-        List<Course> courses = await new SqlCourseRepository(readContext).GetAllAsync(CancellationToken.None);
+        List<Course> courses = await new SqlCourseRepository(readContext).GetAllAsync(null, CancellationToken.None);
 
         List<Course> ourCourses = courses.Where(course => course.CourseCode == firstCode || course.CourseCode == secondCode).ToList();
         Assert.Equal(new[] { firstCode, secondCode }, ourCourses.Select(course => course.CourseCode));
@@ -248,7 +250,7 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
             Assert.True(await new SqlCourseRepository(updateContext).UpdateAsync(edited, CancellationToken.None));
 
         await using GritTrackDbContext readContext = _database.CreateContext();
-        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(savedId, CancellationToken.None);
+        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(null, savedId, CancellationToken.None);
         Assert.Equal("Renamed Course", found!.Name);
         Assert.Equal("A", found.CurrentGrade);
         Assert.Equal(4.0, found.GradePoints);
@@ -266,7 +268,7 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
         Assert.True(await repository.UpdateAsync(course, CancellationToken.None));
 
         await using GritTrackDbContext readContext = _database.CreateContext();
-        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(course.Id, CancellationToken.None);
+        Course? found = await new SqlCourseRepository(readContext).GetByIdAsync(null, course.Id, CancellationToken.None);
         Assert.Equal("Edited In Place", found!.Name);
     }
 
@@ -291,10 +293,10 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
         }
 
         await using (GritTrackDbContext deleteContext = _database.CreateContext())
-            Assert.True(await new SqlCourseRepository(deleteContext).DeleteAsync(savedId, CancellationToken.None));
+            Assert.True(await new SqlCourseRepository(deleteContext).DeleteAsync(null, savedId, CancellationToken.None));
 
         await using GritTrackDbContext readContext = _database.CreateContext();
-        Assert.Null(await new SqlCourseRepository(readContext).GetByIdAsync(savedId, CancellationToken.None));
+        Assert.Null(await new SqlCourseRepository(readContext).GetByIdAsync(null, savedId, CancellationToken.None));
     }
 
     [LocalDbFact]
@@ -302,6 +304,96 @@ public class SqlServerIntegrationTests : IClassFixture<LocalDbFixture>
     {
         await using GritTrackDbContext context = _database.CreateContext();
 
-        Assert.False(await new SqlCourseRepository(context).DeleteAsync(int.MaxValue, CancellationToken.None));
+        Assert.False(await new SqlCourseRepository(context).DeleteAsync(null, int.MaxValue, CancellationToken.None));
+    }
+
+    // ---- accounts ----
+
+    private static Account NewAccount() => new()
+    {
+        Id = Guid.NewGuid(),
+        Email = $"{Guid.NewGuid():N}@example.com",
+        PasswordHash = "scrambled",
+        CreatedAt = DateTime.UtcNow
+    };
+
+    [LocalDbFact]
+    public async Task Accounts_SaveAndComeBack_AndTheSameEmailTwiceIsTurnedDown()
+    {
+        Account account = NewAccount();
+        Account sameEmail = NewAccount();
+        sameEmail.Email = account.Email;
+
+        await using (GritTrackDbContext writeContext = _database.CreateContext())
+        {
+            SqlAccountRepository repository = new SqlAccountRepository(writeContext);
+            Assert.True(await repository.AddAsync(account, CancellationToken.None));
+            Assert.False(await repository.AddAsync(sameEmail, CancellationToken.None));
+        }
+
+        await using GritTrackDbContext readContext = _database.CreateContext();
+        SqlAccountRepository reader = new SqlAccountRepository(readContext);
+        Assert.True(await reader.AnyAsync(CancellationToken.None));
+        Assert.Equal(account.Id, (await reader.GetByEmailAsync(account.Email, CancellationToken.None))!.Id);
+        Assert.Equal("scrambled", (await reader.GetByIdAsync(account.Id, CancellationToken.None))!.PasswordHash);
+    }
+
+    [LocalDbFact]
+    public async Task TwoOwners_CanShareACode_ButOnlySeeTheirOwnCourse()
+    {
+        Account first = NewAccount();
+        Account second = NewAccount();
+        string courseCode = NewCourseCode();
+        Course firstCourse = NewCourse(courseCode);
+        firstCourse.OwnerId = first.Id;
+        Course secondCourse = NewCourse(courseCode);
+        secondCourse.OwnerId = second.Id;
+
+        await using (GritTrackDbContext writeContext = _database.CreateContext())
+        {
+            writeContext.Accounts.AddRange(first, second);
+            writeContext.Courses.AddRange(firstCourse, secondCourse);
+            await writeContext.SaveChangesAsync();
+        }
+
+        await using GritTrackDbContext context = _database.CreateContext();
+        SqlCourseRepository repository = new SqlCourseRepository(context);
+        Assert.Equal(firstCourse.Id, Assert.Single(await repository.GetAllAsync(first.Id, CancellationToken.None)).Id);
+        Assert.Equal(secondCourse.Id, (await repository.GetByCourseCodeAsync(second.Id, courseCode, CancellationToken.None))!.Id);
+        Assert.Null(await repository.GetByIdAsync(second.Id, firstCourse.Id, CancellationToken.None));
+        Assert.False(await repository.DeleteAsync(second.Id, firstCourse.Id, CancellationToken.None));
+    }
+
+    [LocalDbFact]
+    public async Task UpgradingAnOldDatabase_KeepsTheCourses_AndTheFirstAccountCanClaimThem()
+    {
+        // build the database the way it looked before accounts, put a course in it, then upgrade
+        string databaseName = "GritTrackTests_" + Guid.NewGuid().ToString("N");
+        DbContextOptions<GritTrackDbContext> options = new DbContextOptionsBuilder<GritTrackDbContext>()
+            .UseSqlServer(LocalDb.ConnectionStringFor(databaseName))
+            .Options;
+
+        await using GritTrackDbContext context = new GritTrackDbContext(options);
+        try
+        {
+            string firstMigration = context.Database.GetMigrations().First();
+            await context.GetService<IMigrator>().MigrateAsync(firstMigration);
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Courses (Name, CourseCode, Credits, CurrentGrade, GradePoints, CreatedAt) VALUES ('Old class', 'OLD1', 3, 'A', 4, SYSUTCDATETIME())");
+
+            await context.Database.MigrateAsync();
+
+            Account account = NewAccount();
+            Assert.True(await new SqlAccountRepository(context).AddAsync(account, CancellationToken.None));
+            SqlCourseRepository repository = new SqlCourseRepository(context);
+            Assert.Equal(1, await repository.ClaimUnownedAsync(account.Id, CancellationToken.None));
+            Course claimed = Assert.Single(await repository.GetAllAsync(account.Id, CancellationToken.None));
+            Assert.Equal("Old class", claimed.Name);
+            Assert.Empty(await repository.GetAllAsync(null, CancellationToken.None));
+        }
+        finally
+        {
+            await context.Database.EnsureDeletedAsync();
+        }
     }
 }

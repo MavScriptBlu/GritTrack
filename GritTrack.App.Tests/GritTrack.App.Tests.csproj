@@ -21,13 +21,15 @@
     <!-- the app's code says SecureStorage and FileSystem without a using, because the MAUI project has it as a global using.
          this is the same trick, pointed at the stand ins in Support/MauiStandIns.cs -->
     <Using Include="Microsoft.Maui.Storage" />
+    <Using Include="Microsoft.Maui.Controls" />
+    <Using Include="Microsoft.Maui.ApplicationModel" />
   </ItemGroup>
 
   <!--
     The MAUI app only builds for Android and Windows, so a plain test project can't reference it.
     Instead these tests compile the app's real source files straight into the test assembly.
     No copies, so the tests always run against the code that ships.
-    Only files that don't need the phone are listed here (no pages, no page models that touch Shell).
+    Only files that don't need the phone are listed here (no pages).
   -->
   <ItemGroup>
     <Compile Include="..\GritTrack\Models\Assignment.cs" Link="AppSource\Models\Assignment.cs" />
@@ -57,6 +59,21 @@
     <Compile Include="..\GritTrack\Services\Api\CourseApiModels.cs" Link="AppSource\Services\Api\CourseApiModels.cs" />
     
     <Compile Include="..\GritTrack\Services\Api\IAuthService.cs" Link="AppSource\Services\Api\IAuthService.cs" />
+    <!-- accounts: the sign up rules, both sign in screens, and the course list (it has to forget the last person) -->
+    <Compile Include="..\GritTrack\Services\AccountRules.cs" Link="AppSource\Services\AccountRules.cs" />
+    <Compile Include="..\GritTrack\Services\IGpaProfileRepository.cs" Link="AppSource\Services\IGpaProfileRepository.cs" />
+    <Compile Include="..\GritTrack\Services\InMemoryGpaProfileRepository.cs" Link="AppSource\Services\InMemoryGpaProfileRepository.cs" />
+    <Compile Include="..\GritTrack\Services\IThemeService.cs" Link="AppSource\Services\IThemeService.cs" />
+    <Compile Include="..\GritTrack\Services\Photos\IPhotoService.cs" Link="AppSource\Services\Photos\IPhotoService.cs" />
+    <Compile Include="..\GritTrack\Services\Reminders\IReminderService.cs" Link="AppSource\Services\Reminders\IReminderService.cs" />
+    <Compile Include="..\GritTrack\PageModels\BaseViewModel.cs" Link="AppSource\PageModels\BaseViewModel.cs" />
+    <Compile Include="..\GritTrack\PageModels\RelayCommand.cs" Link="AppSource\PageModels\RelayCommand.cs" />
+    <Compile Include="..\GritTrack\PageModels\LoginPageModel.cs" Link="AppSource\PageModels\LoginPageModel.cs" />
+    <Compile Include="..\GritTrack\PageModels\CreateAccountPageModel.cs" Link="AppSource\PageModels\CreateAccountPageModel.cs" />
+    <Compile Include="..\GritTrack\PageModels\CourseListPageModel.cs" Link="AppSource\PageModels\CourseListPageModel.cs" />
+    <Compile Include="..\GritTrack\PageModels\CourseListPageModelServices.cs" Link="AppSource\PageModels\CourseListPageModelServices.cs" />
+    <Compile Include="..\GritTrack\PageModels\SimulatedAssignmentItem.cs" Link="AppSource\PageModels\SimulatedAssignmentItem.cs" />
+    <Compile Include="..\GritTrack\PageModels\SimulatedCourseResult.cs" Link="AppSource\PageModels\SimulatedCourseResult.cs" />
     <!-- final project: offline mode, reminder timing, and the GPA math (plus the what-if simulator) they lean on -->
     <Compile Include="..\GritTrack\Services\GpaCalculatorService.cs" Link="AppSource\Services\GpaCalculatorService.cs" />
     <Compile Include="..\GritTrack\Services\GpaSimulatorService.cs" Link="AppSource\Services\GpaSimulatorService.cs" />

@@ -9,8 +9,14 @@ namespace GritTrack.Services.Api
         /// <summary>True while there's a token that hasn't run out.</summary>
         bool IsSignedIn { get; }
 
-        /// <summary>Who is signed in, or an empty string when nobody is.</summary>
-        string UserName { get; }
+        /// <summary>The email of who is signed in, or an empty string when nobody is.</summary>
+        string Email { get; }
+
+        /// <summary>
+        /// Which account is signed in, or null when nobody is. everything saved on the phone gets sorted by this.
+        /// it stays put when the token runs out (IsSignedIn doesn't), so offline mode keeps working until they sign out.
+        /// </summary>
+        Guid? AccountId { get; }
 
         /// <summary>Raised whenever someone signs in or out, so screens can update.</summary>
         event EventHandler? SignInChanged;
@@ -18,14 +24,20 @@ namespace GritTrack.Services.Api
         /// <summary>Loads a saved login from secure storage. call once at startup.</summary>
         Task RestoreAsync();
 
-        /// <summary>The token to send with writes, or null when signed out or expired.</summary>
+        /// <summary>The token to send to the API, or null when signed out or expired.</summary>
         Task<string?> GetTokenAsync();
 
         /// <summary>
         /// Asks the API to log in. throws ApiValidationException for a wrong
-        /// user name or password, ApiRequestException if the server can't be reached.
+        /// email or password, ApiRequestException if the server can't be reached.
         /// </summary>
-        Task SignInAsync(string userName, string password);
+        Task SignInAsync(string email, string password);
+
+        /// <summary>
+        /// Makes a new account and signs right in to it. throws ApiValidationException when the
+        /// email is taken, ApiRequestException if the server can't be reached.
+        /// </summary>
+        Task RegisterAsync(string email, string password);
 
         /// <summary>Forgets the saved login and signs out.</summary>
         Task SignOutAsync();

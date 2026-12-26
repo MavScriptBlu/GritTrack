@@ -19,6 +19,7 @@ namespace GritTrack
             Routing.RegisterRoute(Routes.CourseDetail, typeof(Pages.CourseDetailPage));
             Routing.RegisterRoute(Routes.AddCourse, typeof(Pages.AddCoursePage));
             Routing.RegisterRoute(Routes.Login, typeof(Pages.LoginPage));
+            Routing.RegisterRoute(Routes.CreateAccount, typeof(Pages.CreateAccountPage));
         }
     }
 }

@@ -9,7 +9,8 @@ The short pitch is in [final-project-proposal.md](final-project-proposal.md).
                      +--------------------+
   CourseListPage --> | CourseListPageModel| --+
   CourseDetailPage ->| CourseDetailPageModel --+--> ICourseRepository
-                     +--------------------+   |        (OfflineCourseRepository)
+                     +--------------------+   |        (AccountCourseRepository, one
+                          |        |          |         OfflineCourseRepository per account)
                           |        |          |              |
                           v        v          |              v
                   IPhotoService  IReminderService     ApiCourseRepository --HTTPS--> GritTrack.Api
@@ -83,6 +84,8 @@ Sync (`SyncAsync`) sends the list oldest first:
 | 404, the course is gone | Off the list, nothing to do |
 | No (duplicate code, bad field) | Stays, with the reason. The rest keep going |
 | 401, log in first | The login page opens, then the sync runs again |
+
+Each account has its own list, saved copy and assignments in `accounts/<account id>/`. Signing out leaves them on the phone, so the waiting changes are still there when that person signs back in. Offline mode needs somebody signed in.
 
 The list is saved after every single change, so a sync that stops halfway never sends the same thing twice.
 

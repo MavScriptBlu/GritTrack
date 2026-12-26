@@ -71,20 +71,26 @@ namespace GritTrack.Services.Api
         };
     }
 
-    /// <summary>What we send to POST /api/auth/login.</summary>
+    /// <summary>What we send to sign in (POST /api/auth/login) and to sign up (POST /api/auth/register).</summary>
     public class LoginRequest
     {
-        /// <summary>The user name typed on the login page.</summary>
-        public string UserName { get; set; } = string.Empty;
+        /// <summary>The email typed on the page.</summary>
+        public string Email { get; set; } = string.Empty;
 
-        /// <summary>The password typed on the login page. only ever sent, never saved.</summary>
+        /// <summary>The password typed on the page. only ever sent, never saved.</summary>
         public string Password { get; set; } = string.Empty;
     }
 
-    /// <summary>What POST /api/auth/login sends back when the login works.</summary>
+    /// <summary>What both of those send back when they work.</summary>
     public class LoginResponse
     {
-        /// <summary>The login token to send with writes.</summary>
+        /// <summary>Which account this is.</summary>
+        public Guid AccountId { get; set; }
+
+        /// <summary>The email on the account.</summary>
+        public string Email { get; set; } = string.Empty;
+
+        /// <summary>The login token to send with every request.</summary>
         public string Token { get; set; } = string.Empty;
 
         /// <summary>When the token runs out, in UTC.</summary>

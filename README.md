@@ -47,17 +47,19 @@ The app's data comes from `GritTrack.Api`. Courses are the main resource. Setup,
 
 | Method | URL | What it does | Needs login? | Success | Failure |
 | --- | --- | --- | --- | --- | --- |
-| POST | /api/auth/login | Trade the demo user name and password for a token. | no | 200 | 400, 401, 404 |
-| GET | /api/courses | List all courses. Add `?grade=B+` to only get one letter grade. | no | 200 | |
-| GET | /api/courses/{id} | Get one course. | no | 200 | 404 |
+| POST | /api/auth/register | Make an account. You get a token back, so you are signed in right away. | no | 201 | 400, 404, 409, 429 |
+| POST | /api/auth/login | Trade your email and password for a token. | no | 200 | 400, 401, 404, 429 |
+| GET | /api/courses | List your courses. Add `?grade=B+` to only get one letter grade. | yes | 200 | 401 |
+| GET | /api/courses/{id} | Get one of your courses. | yes | 200 | 401, 404 |
 | POST | /api/courses | Add a course. | yes | 201 | 400, 401, 409 |
 | PUT | /api/courses/{id} | Replace a course's fields. | yes | 200 | 400, 401, 404, 409 |
 | DELETE | /api/courses/{id} | Remove a course. | yes | 204 | 401, 404 |
 
 - 400 = a field broke a validation rule. The body is a standard ProblemDetails with an `errors` list.
 - 401 = no token, a bad token, or an expired token (or a wrong password on the login call). Only when login is turned on.
-- 404 = no course with that id (or login is turned off, for the login call).
-- 409 = that course code already belongs to another course.
+- 404 = you don't have a course with that id. Somebody else's course gets the same answer. The two account calls answer 404 when login is turned off.
+- 409 = you already have a course with that code, or that email already has an account.
+- 429 = too many tries in a row on the account calls. Wait a minute.
 
 ## Technology Stack
 
@@ -123,15 +125,15 @@ If you have [Task](https://taskfile.dev) installed, you can use shortcuts instea
 | --- | --- |
 | `task dbup` | Start SQL Server in a container |
 | `task dbdown` | Stop SQL Server container |
-| `task apirun` | Run API (JSON data source, login OFF, no setup needed) |
-| `task apirun-auth` | Run API with login ON (needs the secrets below) |
+| `task apirun` | Run API (JSON data source, login ON, no setup needed) |
+| `task apirun-auth` | Run API with login ON, even if the settings file says off |
 | `task apirun-sql` | Run API (SQL Server data source) |
-| `task apirun-noauth` | Run API with login OFF, even if the settings file says on |
-| `task api:secrets SIGNING_KEY=... DEMO_PASSWORD=...` | Set your login secrets (you pick the values, nothing is stored in this repo) |
+| `task apirun-noauth` | Run API with login OFF: no accounts, just the courses nobody owns |
+| `task api:secrets SIGNING_KEY=...` | Save a signing key so logins survive an API restart (you pick it, nothing is stored in this repo) |
 | `task app:run-windows` | Launch MAUI app on Windows |
 | `task app:run-android` | Launch MAUI app on Android emulator |
 | `task test` | Run all xUnit tests |
-| `task postman:on DEMO_PASSWORD=...` | Run Postman collection (Auth ON) |
+| `task postman:on TEST_PASSWORD=...` | Run Postman collection (Auth ON) |
 | `task postman:off` | Run Postman collection (Auth OFF) |
 
 Run `task` or `task --list` to view all tasks.
@@ -180,30 +182,29 @@ docker compose ps
 
 Wait for the container to say **healthy**.
 
-Login is **OFF** in a fresh clone, so the API starts with no more setup and anyone can write. To turn it ON, set the two login secrets (your own values, the key needs 32+ characters), then start the API with `Auth__Enabled=true`:
+Login is **ON**, and a fresh clone needs no setup for it. Until you save a signing key the API makes a new one every time it starts, so everybody has to sign in again after a restart. To stop that, save your own once (32+ characters):
 
 ```bash
 cd GritTrack.Api
 dotnet user-secrets set "Auth:SigningKey" "<long random text, 32+ characters>"
-dotnet user-secrets set "Auth:DemoPassword" "<the password you want for the demo user>"
 cd ..
 ```
 
 Tell the API to use SQL Server: open `GritTrack.Api/appsettings.json` and change `"DataSource": "Json"` to `"DataSource": "SqlServer"`. (Leave it on `Json` and the app still works, it just saves to a file and the container sits there unused.)
 
-Start the API and leave it running (PowerShell shown, on bash use `Auth__Enabled=true dotnet run ...`):
+Start the API and leave it running:
 
-```powershell
-$env:Auth__Enabled = "true"; dotnet run --project GritTrack.Api
+```bash
+dotnet run --project GritTrack.Api
 ```
 
-The first log lines should say `Data source: SqlServer` and `Auth: ON`. Skip the `Auth__Enabled` part and it says `Auth: OFF`.
+The first log lines should say `Data source: SqlServer` and `Auth: ON`.
 
-Then run the MAUI app: open `GritTrack.slnx` in Visual Studio, pick the Android emulator (or Windows), and start it. From the command line it's `dotnet build GritTrack/GritTrack.csproj -f net10.0-android`. No secrets are in git: the SQL password lives in `.env`, the signing key and demo password live in User Secrets.
+Then run the MAUI app: open `GritTrack.slnx` in Visual Studio, pick the Android emulator (or Windows), and start it. From the command line it's `dotnet build GritTrack/GritTrack.csproj -f net10.0-android`. No secrets are in git: the SQL password lives in `.env`, the signing key lives in User Secrets.
 
 ## Using the App
 
-1. Launch GritTrack.
+1. Launch GritTrack and make an account (email and a password of 8 or more characters).
 2. Add your current courses, including credits and grade information.
 3. Select a course to review or manage its assignments.
 4. Add assignments with due dates, types, points, estimated hours, and notes.
@@ -213,10 +214,11 @@ Then run the MAUI app: open `GritTrack.slnx` in Visual Studio, pick the Android 
 
 ## Data Storage
 
-Courses now live behind the **GritTrack API** (`GritTrack.Api`). The app talks to it over HTTP through `ApiCourseRepository` and never touches SQL Server itself. The API keeps courses in a JSON file or in SQL Server (a setting), and every create, update and delete needs a login token. Browsing is public.
+Courses now live behind the **GritTrack API** (`GritTrack.Api`). The app talks to it over HTTP through `ApiCourseRepository` and never touches SQL Server itself. The API keeps courses in a JSON file or in SQL Server (a setting), and every course belongs to one account. You have to be signed in, and you only ever see your own.
 
-- The login token is stored with `SecureStorage`. Trying to add, edit or drop a course while signed out opens the sign in page and then finishes the action.
-- The starting GPA (`IGpaProfileRepository`) is still in memory and resets when the app fully restarts.
+- The login token is stored with `SecureStorage`. It lasts a week. If it runs out while you are saving, the sign in page opens and then the save finishes.
+- Everything saved on the phone is kept per account in `accounts/<account id>/` (`AccountCourseRepository`), so signing out on a shared phone never shows the next person your courses or grades.
+- The starting GPA (`IGpaProfileRepository`) is per account too, but still in memory and resets when the app fully restarts.
 - Imported assignments are saved on the phone in `local-assignments.json` (`LocalAssignmentStore`, via `ICourseRepository.SaveAssignmentsLocalAsync`) because the API doesn't store them yet.
 - Offline mode keeps two more files on the phone: `courses-cache.json` (the last course list from the server) and `pending-changes.json` (changes waiting to sync). `OfflineCourseRepository` sits in front of `ApiCourseRepository` and is what the app gets when it asks for `ICourseRepository`.
 - Assignment photos are copied into an `assignment-photos` folder in the app's own storage. Only the file name is saved on the assignment.
@@ -232,9 +234,13 @@ dotnet test GritTrack.App.Tests/GritTrack.App.Tests.csproj
 
 GitHub runs both on every pull request (`.github/workflows/ci.yml`). What each file checks is in [docs/testing.md](docs/testing.md).
 
-## Demo Login
+## Accounts
 
-The app has one demo account. The user name is `demo`. The password is whatever you set yourself with `dotnet user-secrets set "Auth:DemoPassword" "..."` (see [GritTrack.Api/README.md](GritTrack.Api/README.md)). It is not in the repo on purpose.
+Tap **Sign In**, then **Create an account**. All it takes is an email and a password. The API only saves a scrambled version of the password, so nobody can read it, me included.
+
+- **Courses from before accounts existed** go to the first account made. Back up your saved courses first, and make your own account before anybody else does (the Postman test account counts).
+- **There's no password reset yet.** That needs a way to send email, so save your password somewhere safe.
+- **Reminders already set on a phone still go off** after you sign out. They show the assignment, not your grades.
 
 ## AI Use Note
 

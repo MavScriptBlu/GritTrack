@@ -10,25 +10,37 @@ public static class LocalDb
 {
     private const string Server = @"(localdb)\MSSQLLocalDB";
 
+    // no Windows? put a whole connection string in this variable and the same tests run
+    // against that SQL Server instead (a throwaway container works great)
+    private const string OtherServerVariable = "GRITTRACK_TEST_SQL";
+
+    private static readonly string? OtherServer = Environment.GetEnvironmentVariable(OtherServerVariable);
+
     private static readonly Lazy<bool> IsAvailableLazy = new(Probe);
 
     /// <summary>True when LocalDB answered. Checked once, then remembered for the whole run.</summary>
     public static bool IsAvailable => IsAvailableLazy.Value;
 
     // windows login, no password anywhere. LocalDB only listens to the current Windows user anyway
-    public static string ConnectionStringFor(string databaseName) => new SqlConnectionStringBuilder
+    public static string ConnectionStringFor(string databaseName)
     {
-        DataSource = Server,
-        InitialCatalog = databaseName,
-        IntegratedSecurity = true,
-        Encrypt = false,
-        ConnectTimeout = 60
-    }.ConnectionString;
+        if (!string.IsNullOrWhiteSpace(OtherServer))
+            return new SqlConnectionStringBuilder(OtherServer) { InitialCatalog = databaseName }.ConnectionString;
 
-    /// <summary>Tries to open a connection to master. Not on Windows, or it fails = no LocalDB.</summary>
+        return new SqlConnectionStringBuilder
+        {
+            DataSource = Server,
+            InitialCatalog = databaseName,
+            IntegratedSecurity = true,
+            Encrypt = false,
+            ConnectTimeout = 60
+        }.ConnectionString;
+    }
+
+    /// <summary>Tries to open a connection to master. Not on Windows (and no other server set), or it fails = no LocalDB.</summary>
     private static bool Probe()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(OtherServer))
             return false;
 
         try

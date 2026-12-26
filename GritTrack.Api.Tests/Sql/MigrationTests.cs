@@ -118,18 +118,30 @@ public class MigrationTests
     }
 
     [Fact]
-    public void Model_CourseCodeIndexIsUnique_AndLimitsMatchTheMigration()
+    public void Model_CourseCodeIsUniquePerOwner_AndLimitsMatchTheMigration()
     {
         using GritTrackDbContext context = CreateOfflineContext();
         IEntityType courseType = context.Model.FindEntityType(typeof(GritTrack.Api.Models.Course))!;
 
         IIndex codeIndex = Assert.Single(courseType.GetIndexes());
         Assert.True(codeIndex.IsUnique);
-        Assert.Equal("CourseCode", Assert.Single(codeIndex.Properties).Name);
+        Assert.Equal(new[] { "OwnerId", "CourseCode" }, codeIndex.Properties.Select(property => property.Name));
 
         Assert.Equal(100, courseType.FindProperty("Name")!.GetMaxLength());
         Assert.Equal(10, courseType.FindProperty("CourseCode")!.GetMaxLength());
         Assert.Equal(2, courseType.FindProperty("CurrentGrade")!.GetMaxLength());
+    }
+
+    [Fact]
+    public void AddAccounts_Up_KeepsOldCourses_ByLettingTheOwnerBeEmpty()
+    {
+        AddColumnOperation ownerColumn = Assert.Single(new AddAccounts().UpOperations.OfType<AddColumnOperation>());
+
+        Assert.Equal("OwnerId", ownerColumn.Name);
+        Assert.True(ownerColumn.IsNullable);
+        // nothing in this migration drops a table or a column, so no course data goes missing
+        Assert.Empty(new AddAccounts().UpOperations.OfType<DropTableOperation>());
+        Assert.Empty(new AddAccounts().UpOperations.OfType<DropColumnOperation>());
     }
 
     [Fact]

@@ -11,6 +11,8 @@
 	<ItemGroup>
 	  <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.11" />
 	  <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+	  <!-- not used directly. JwtBearer and SqlServer drag in 10.0.2, which has a security hole, so this bumps it -->
+	  <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 	  <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
 	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 	    <PrivateAssets>all</PrivateAssets>
