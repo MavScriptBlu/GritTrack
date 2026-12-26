@@ -8,13 +8,6 @@
              Title="Sign In"
              BackgroundColor="#060606">
 
-    <ContentPage.Resources>
-        <LinearGradientBrush x:Key="GradientPinkLavender" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#f6adbf" Offset="0.0" />
-            <GradientStop Color="#c3b0f2" Offset="1.0" />
-        </LinearGradientBrush>
-    </ContentPage.Resources>
-
     <!-- the top bar's back arrow runs the same Cancel command as the Cancel
          button, so backing out always tells the waiting save/delete -->
     <Shell.BackButtonBehavior>
@@ -32,22 +25,23 @@
                    CharacterSpacing="1"
                    SemanticProperties.HeadingLevel="Level1" />
 
-            <Label Text="Looking at courses is open to everyone. Adding, editing and dropping them needs a login."
+            <Label Text="Your courses and grades are only for you, so sign in to see them."
                    FontFamily="ArchitectsDaughter"
                    FontSize="14"
                    TextColor="#b8b4a8" />
 
-            <Border Stroke="{StaticResource GradientPinkLavender}"
+            <Border Stroke="{StaticResource GradientButterPeach}"
                     StrokeThickness="2"
                     StrokeShape="RoundRectangle 12,24,12,24"
                     Padding="16"
                     BackgroundColor="#0d0d0d">
                 <VerticalStackLayout Spacing="12">
 
-                    <controls:ValidatedField LabelText="User Name"
-                                             Text="{Binding UserName, Mode=TwoWay}"
-                                             ErrorText="{Binding UserNameError}"
-                                             Placeholder="demo user name"
+                    <controls:ValidatedField LabelText="Email"
+                                             Text="{Binding Email, Mode=TwoWay}"
+                                             ErrorText="{Binding EmailError}"
+                                             Placeholder="you@example.com"
+                                             Keyboard="Email"
                                              ReturnType="Next" />
 
                     <controls:ValidatedField LabelText="Password"
@@ -84,6 +78,15 @@
                     TextColor="#060606"
                     CornerRadius="24"
                     Margin="0,4,0,0" />
+
+            <Button Text="New here? Create an account"
+                    Command="{Binding CreateAccountCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    BackgroundColor="Transparent"
+                    TextColor="#9fe0bd"
+                    BorderColor="#9fe0bd"
+                    BorderWidth="1"
+                    CornerRadius="24" />
 
             <Button Text="Cancel"
                     Command="{Binding CancelCommand}"

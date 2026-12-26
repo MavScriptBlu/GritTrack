@@ -20,9 +20,9 @@ namespace GritTrack.PageModels
             _ = _authService.RestoreAsync();
         }
 
-        /// <summary>"Grit Track", plus the user's name in parentheses when someone is signed in.</summary>
+        /// <summary>"Grit Track", plus the front half of their email when someone is signed in. The whole thing won't fit on a tab.</summary>
         public string FlyoutTitle => _authService.IsSignedIn
-            ? $"Grit Track ({_authService.UserName})"
+            ? $"Grit Track ({_authService.Email.Split('@')[0]})"
             : "Grit Track";
     }
 }

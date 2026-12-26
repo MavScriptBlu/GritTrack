@@ -56,9 +56,6 @@ namespace GritTrack
             // SQL Server itself: it only calls the API over HTTP.
             // BearerTokenHandler adds the login token to every request.
 
-            // keeps imported assignments in a file on the phone until the API can store them
-            builder.Services.AddSingleton<LocalAssignmentStore>();
-
             builder.Services.AddSingleton<IAuthService, AuthService>();
             builder.Services.AddTransient<BearerTokenHandler>();
 
@@ -67,24 +64,18 @@ namespace GritTrack
                 .ConfigurePrimaryHttpMessageHandler(DevelopmentHttpHandler.Create);
 
             // the courses client stamps the saved token on every request
-            builder.Services.AddHttpClient<ApiCourseRepository>(ConfigureApiClient)
+            builder.Services.AddHttpClient(ApiCourseRepository.HttpClientName, ConfigureApiClient)
                 .ConfigurePrimaryHttpMessageHandler(DevelopmentHttpHandler.Create)
                 .AddHttpMessageHandler<BearerTokenHandler>();
 
             // /* ---------- offline mode ---------- */
 
-            // offline mode sits in front of the API repository. the rest of the
-            // app asks for ICourseRepository and gets this one, so nothing else
-            // had to change. ISyncService is the same object, for the Sync button
-            builder.Services.AddSingleton(services => new OfflineCourseRepository(
-                services.GetRequiredService<ApiCourseRepository>(),
-                new JsonFile<List<PendingChange>>(Path.Combine(FileSystem.AppDataDirectory, "pending-changes.json")),
-                new JsonFile<List<Models.Course>>(Path.Combine(FileSystem.AppDataDirectory, "courses-cache.json")),
-                services.GetRequiredService<GpaCalculatorService>().GetGradePoints,
-                services.GetRequiredService<LocalAssignmentStore>().MoveCourseAsync,
-                services.GetRequiredService<LocalAssignmentStore>().RemoveCourseAsync));
-            builder.Services.AddSingleton<ICourseRepository>(services => services.GetRequiredService<OfflineCourseRepository>());
-            builder.Services.AddSingleton<ISyncService>(services => services.GetRequiredService<OfflineCourseRepository>());
+            // each account gets its own offline copy, waiting list and assignments on the phone.
+            // the rest of the app asks for ICourseRepository and gets this one, already pointed at
+            // whoever is signed in. ISyncService is the same object, for the Sync button
+            builder.Services.AddSingleton<AccountCourseRepository>();
+            builder.Services.AddSingleton<ICourseRepository>(services => services.GetRequiredService<AccountCourseRepository>());
+            builder.Services.AddSingleton<ISyncService>(services => services.GetRequiredService<AccountCourseRepository>());
 
             // /* ---------- photos, reminders and app-wide services ---------- */
 
@@ -117,6 +108,8 @@ namespace GritTrack
             builder.Services.AddTransient<AddCoursePage>();
             builder.Services.AddTransient<LoginPageModel>();
             builder.Services.AddTransient<LoginPage>();
+            builder.Services.AddTransient<CreateAccountPageModel>();
+            builder.Services.AddTransient<CreateAccountPage>();
             builder.Services.AddTransient<MidStateHubPageModel>();
             builder.Services.AddTransient<MidStateHubPage>();
 

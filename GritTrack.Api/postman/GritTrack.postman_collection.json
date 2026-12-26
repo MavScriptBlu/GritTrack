@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b6eeddcc-8699-588e-8f49-ac5610d66ab4",
     "name": "GritTrack API",
-    "description": "Runs against GritTrack.Api with auth ON or OFF: pick the matching environment (GritTrack - Auth ON / GritTrack - Auth OFF) and run the whole collection in the Collection Runner. Every request is green in both modes. The only things that change with the auth switch: login (404 when auth is off) and writes without a token (401 when auth is on). Auth ON needs the demoPassword environment value (the same one you set with dotnet user-secrets). It creates its own test data and deletes it, so it passes however many times in a row.",
+    "description": "Runs against GritTrack.Api with auth ON or OFF: pick the matching environment (GritTrack - Auth ON / GritTrack - Auth OFF) and run the whole collection in the Collection Runner. Every request is green in both modes. What changes with the auth switch: making an account and logging in (404 when auth is off) and anything without a token (401 when auth is on). Auth ON needs a testPassword environment value: type any 8 or more characters. The first run makes the test account with it, and later runs log in to the same one, so keep using the same password. Make your own account in the app before you run this, because the first account ever made gets the courses from before accounts existed. It creates its own test courses and deletes them, so it passes however many times in a row.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -11,13 +11,12 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// adds the login token to every write (POST/PUT/DELETE). reads need none.",
+          "// adds the login token to every request, reads too, since every course belongs to an account now.",
           "// a request that sets its own Authorization header (the bad-token one) is left alone,",
           "// and the (no token) ones go without on purpose.",
           "const token = pm.environment.get('token');",
-          "const isWrite = !['GET', 'HEAD'].includes(pm.request.method);",
           "const goesWithoutToken = pm.info.requestName.includes('(no token)');",
-          "if (isWrite && token && !goesWithoutToken && !pm.request.headers.has('Authorization')) {",
+          "if (token && !goesWithoutToken && !pm.request.headers.has('Authorization')) {",
           "  pm.request.headers.add({ key: 'Authorization', value: 'Bearer ' + token });",
           "}"
         ]
@@ -34,8 +33,8 @@
       "value": "true"
     },
     {
-      "key": "demoUserName",
-      "value": "demo"
+      "key": "testEmail",
+      "value": "postman@example.com"
     },
     {
       "key": "courseCodeA",
@@ -56,7 +55,204 @@
   ],
   "item": [
     {
-      "name": "1. Public reads (no login needed)",
+      "name": "1. Make an account and log in",
+      "item": [
+        {
+          "name": "Create account (201, 409 if it already exists, 404 when auth is off)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset('token'); // every run starts logged out",
+                  "",
+                  "// testPassword ships blank on purpose. with auth OFF the API still checks the body for a password",
+                  "// before it says accounts are off, so a blank one gets a 400 instead of the 404 this test wants.",
+                  "// the stand-in never gets saved into the environment",
+                  "const authEnabled = pm.variables.get('authEnabled') === 'true';",
+                  "const testPassword = pm.variables.get('testPassword');",
+                  "if (!authEnabled && !testPassword) {",
+                  "  pm.variables.set('testPassword', 'auth-is-off-so-anything-works');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const authOn = pm.variables.get('authEnabled') === 'true';",
+                  "// 409 = an earlier run already made this account, and that's fine",
+                  "const alreadyExists = pm.response.code === 409;",
+                  "pm.test(authOn ? 'account was made, or was already there' : 'status is 404 (auth off)', () => pm.response.to.have.status(authOn ? alreadyExists ? 409 : 201 : 404));",
+                  "pm.test('the password never comes back', () => pm.expect(pm.response.text()).to.not.include('assword\"'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create account - bad email and no password (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says which fields', () => ['email', 'password'].forEach(key => pm.expect(pm.response.json().errors).to.have.property(key)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - wrong password (401, or 404 when auth is off)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"this-is-not-the-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const authOn = pm.variables.get('authEnabled') === 'true';",
+                  "pm.test(authOn ? 'status is 401 (auth on)' : 'status is 404 (auth off)', () => pm.response.to.have.status(authOn ? 401 : 404));",
+                  "pm.test('no token handed out', () => pm.expect(pm.response.json()).to.not.have.property('token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - missing fields (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const authOn = pm.variables.get('authEnabled') === 'true';",
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says which fields', () => pm.expect(pm.response.json().errors).to.have.property('email'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - correct password (200, or 404 when auth is off)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// testPassword ships blank on purpose. with auth OFF the API still checks the body for a password",
+                  "// before it says accounts are off, so a blank one gets a 400 instead of the 404 this test wants.",
+                  "// the stand-in never gets saved into the environment",
+                  "const authEnabled = pm.variables.get('authEnabled') === 'true';",
+                  "const testPassword = pm.variables.get('testPassword');",
+                  "if (!authEnabled && !testPassword) {",
+                  "  pm.variables.set('testPassword', 'auth-is-off-so-anything-works');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const authOn = pm.variables.get('authEnabled') === 'true';",
+                  "pm.test(authOn ? 'status is 200 (auth on)' : 'status is 404 (auth off)', () => pm.response.to.have.status(authOn ? 200 : 404));",
+                  "if (authOn) {",
+                  "  const body = pm.response.json();",
+                  "  pm.test('got a token that expires in the future', () => {",
+                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(new Date(body.expiresAtUtc).getTime()).to.be.above(Date.now());",
+                  "  });",
+                  "  pm.environment.set('token', body.token); // everything after this uses it",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Reads",
       "item": [
         {
           "name": "Get all courses (200)",
@@ -162,134 +358,7 @@
       ]
     },
     {
-      "name": "2. Login",
-      "item": [
-        {
-          "name": "Login - wrong password (401, or 404 when auth is off)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"userName\": \"{{demoUserName}}\",\n  \"password\": \"this-is-not-the-password\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.environment.unset('token'); // every run starts logged out"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const authOn = pm.variables.get('authEnabled') === 'true';",
-                  "pm.test(authOn ? 'status is 401 (auth on)' : 'status is 404 (auth off)', () => pm.response.to.have.status(authOn ? 401 : 404));",
-                  "pm.test('no token handed out', () => pm.expect(pm.response.json()).to.not.have.property('token'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login - missing fields (400)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const authOn = pm.variables.get('authEnabled') === 'true';",
-                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
-                  "pm.test('says which fields', () => pm.expect(pm.response.json().errors).to.have.property('userName'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login - correct password (200, or 404 when auth is off)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"userName\": \"{{demoUserName}}\",\n  \"password\": \"{{demoPassword}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// demoPassword ships blank on purpose. with auth OFF the API still checks the body for a password",
-                  "// before it says the login route is off, so a blank one gets a 400 instead of the 404 this test wants.",
-                  "// stand-in only lives for this one request and never leaves the run",
-                  "const authEnabled = pm.variables.get('authEnabled') === 'true';",
-                  "const demoPassword = pm.variables.get('demoPassword');",
-                  "if (!authEnabled && !demoPassword) {",
-                  "  pm.variables.set('demoPassword', 'auth-is-off-so-anything-works');",
-                  "}"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const authOn = pm.variables.get('authEnabled') === 'true';",
-                  "pm.test(authOn ? 'status is 200 (auth on)' : 'status is 404 (auth off)', () => pm.response.to.have.status(authOn ? 200 : 404));",
-                  "if (authOn) {",
-                  "  const body = pm.response.json();",
-                  "  pm.test('got a token that expires in the future', () => {",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "    pm.expect(new Date(body.expiresAtUtc).getTime()).to.be.above(Date.now());",
-                  "  });",
-                  "  pm.environment.set('token', body.token); // later writes use this",
-                  "}"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "3. Writes without a token",
+      "name": "3. Without a token",
       "item": [
         {
           "name": "Reset - delete test courses left from an earlier run",
@@ -315,6 +384,31 @@
                   "const headers = pm.environment.get('token') ? { Authorization: 'Bearer ' + pm.environment.get('token') } : {};",
                   "leftovers.forEach(c => pm.sendRequest({ url: pm.variables.get('baseUrl') + '/api/courses/' + c.id, method: 'DELETE', header: headers }));",
                   "pm.test('test data cleared (' + leftovers.length + ' leftovers removed)', () => pm.expect(true).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all courses (no token) - 401, or 200 when auth is off",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const authOn = pm.variables.get('authEnabled') === 'true';",
+                  "pm.test(authOn ? 'status is 401 (auth on)' : 'status is 200 (auth off)', () => pm.response.to.have.status(authOn ? 401 : 200));"
                 ]
               }
             }

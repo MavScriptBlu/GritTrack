@@ -30,27 +30,13 @@ public class JsonCourseRepository : ICourseRepository
     // /* ---------- reads ---------- */
 
     /// <inheritdoc />
-    public async Task<List<Course>> GetAllAsync(CancellationToken cancellationToken)
-    {
-        await _fileLock.WaitAsync(cancellationToken);
-        try
-        {
-            return await ReadAllAsync(cancellationToken);
-        }
-        finally
-        {
-            _fileLock.Release();
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task<Course?> GetByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<List<Course>> GetAllAsync(Guid? ownerId, CancellationToken cancellationToken)
     {
         await _fileLock.WaitAsync(cancellationToken);
         try
         {
             List<Course> courses = await ReadAllAsync(cancellationToken);
-            return courses.FirstOrDefault(course => course.Id == id);
+            return courses.Where(course => course.OwnerId == ownerId).ToList();
         }
         finally
         {
@@ -59,13 +45,29 @@ public class JsonCourseRepository : ICourseRepository
     }
 
     /// <inheritdoc />
-    public async Task<Course?> GetByCourseCodeAsync(string courseCode, CancellationToken cancellationToken)
+    public async Task<Course?> GetByIdAsync(Guid? ownerId, int id, CancellationToken cancellationToken)
+    {
+        await _fileLock.WaitAsync(cancellationToken);
+        try
+        {
+            List<Course> courses = await ReadAllAsync(cancellationToken);
+            return courses.FirstOrDefault(course => course.Id == id && course.OwnerId == ownerId);
+        }
+        finally
+        {
+            _fileLock.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Course?> GetByCourseCodeAsync(Guid? ownerId, string courseCode, CancellationToken cancellationToken)
     {
         await _fileLock.WaitAsync(cancellationToken);
         try
         {
             List<Course> courses = await ReadAllAsync(cancellationToken);
             return courses.FirstOrDefault(course =>
+                course.OwnerId == ownerId &&
                 string.Equals(course.CourseCode, courseCode, StringComparison.OrdinalIgnoreCase));
         }
         finally
@@ -102,7 +104,7 @@ public class JsonCourseRepository : ICourseRepository
         try
         {
             List<Course> courses = await ReadAllAsync(cancellationToken);
-            int index = courses.FindIndex(existing => existing.Id == course.Id);
+            int index = courses.FindIndex(existing => existing.Id == course.Id && existing.OwnerId == course.OwnerId);
             if (index < 0)
                 return false;
 
@@ -117,18 +119,41 @@ public class JsonCourseRepository : ICourseRepository
     }
 
     /// <inheritdoc />
-    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(Guid? ownerId, int id, CancellationToken cancellationToken)
     {
         await _fileLock.WaitAsync(cancellationToken);
         try
         {
             List<Course> courses = await ReadAllAsync(cancellationToken);
-            int removed = courses.RemoveAll(course => course.Id == id);
+            int removed = courses.RemoveAll(course => course.Id == id && course.OwnerId == ownerId);
             if (removed == 0)
                 return false;
 
             await WriteAllAsync(courses, cancellationToken);
             return true;
+        }
+        finally
+        {
+            _fileLock.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ClaimUnownedAsync(Guid ownerId, CancellationToken cancellationToken)
+    {
+        await _fileLock.WaitAsync(cancellationToken);
+        try
+        {
+            List<Course> courses = await ReadAllAsync(cancellationToken);
+            List<Course> unowned = courses.Where(course => course.OwnerId is null).ToList();
+            if (unowned.Count == 0)
+                return 0;
+
+            foreach (Course course in unowned)
+                course.OwnerId = ownerId;
+
+            await WriteAllAsync(courses, cancellationToken);
+            return unowned.Count;
         }
         finally
         {

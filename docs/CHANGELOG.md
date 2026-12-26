@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026-12-26 (real accounts)
+
+The demo login is gone. Everybody makes their own account now, and your courses are only yours.
+
+**Before you update:** back up your saved courses. The first account made gets all the courses from before accounts existed, so make yours first.
+
+### Added
+
+- Create Account page (`CreateAccountPage`) and `POST /api/auth/register`. Email, password, password again. The API only keeps a hash of the password.
+- Every course has an owner (`Course.OwnerId`), and there's an `AddAccounts` migration for SQL Server. Two people can both have the same class.
+- Each account gets its own folder on the phone (`AccountCourseRepository`), so signing out on a shared phone never shows the next person your courses, grades or waiting changes.
+- A sign in card on the course list when nobody's signed in.
+- Too many login tries in a minute gets a 429.
+- Tests for all of it, on both sides. The SQL Server tests can run on any SQL Server with `GRITTRACK_TEST_SQL`.
+
+### Changed
+
+- Reading courses needs a login now, not just changing them. Before this, anybody who could reach the API could see every course and grade.
+- `task apirun` works on a fresh clone with login ON. In Development the API makes a signing key for that run if you haven't saved one. The task and the docs used to say login was OFF, and it wasn't.
+- Logins last a week.
+- Signing out clears the course list, GPA, simulator and search right away.
+- The Postman collection makes its own test account. `demoUserName` and `demoPassword` are `testEmail` and `testPassword` now.
+- The sign in page border is butter to peach instead of pink to lavender.
+
+### Fixed
+
+- `Microsoft.Bcl.Cryptography` 10.0.2 has a known high risk security hole and came along with the login and database packages. Pinned to 10.0.16.
+
+### Removed
+
+- The demo user, with `Auth:DemoUserName` and `Auth:DemoPassword`.
+
+### Not done yet
+
+- No password reset, that needs a way to send email.
+
 ## 2026-12-23
 
 ### Added

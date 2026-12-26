@@ -1,7 +1,5 @@
 using GritTrack.Api.Models;
 using GritTrack.Api.Repositories;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.FileProviders;
 
 namespace GritTrack.Api.Tests;
 
@@ -35,7 +33,7 @@ public class JsonCourseRepositoryTests : IDisposable
     [Fact]
     public async Task GetAll_WithNoFile_ReturnsEmptyList()
     {
-        List<Course> courses = await _repository.GetAllAsync(CancellationToken.None);
+        List<Course> courses = await _repository.GetAllAsync(null, CancellationToken.None);
 
         Assert.Empty(courses);
     }
@@ -45,7 +43,7 @@ public class JsonCourseRepositoryTests : IDisposable
     {
         await File.WriteAllTextAsync(DataFile, string.Empty);
 
-        List<Course> courses = await _repository.GetAllAsync(CancellationToken.None);
+        List<Course> courses = await _repository.GetAllAsync(null, CancellationToken.None);
 
         Assert.Empty(courses);
     }
@@ -73,7 +71,7 @@ public class JsonCourseRepositoryTests : IDisposable
         Course[] saved = await Task.WhenAll(adds);
 
         Assert.Equal(20, saved.Select(course => course.Id).Distinct().Count());
-        Assert.Equal(20, (await _repository.GetAllAsync(CancellationToken.None)).Count);
+        Assert.Equal(20, (await _repository.GetAllAsync(null, CancellationToken.None)).Count);
     }
 
     [Fact]
@@ -83,17 +81,36 @@ public class JsonCourseRepositoryTests : IDisposable
         ghost.Id = 42;
 
         Assert.False(await _repository.UpdateAsync(ghost, CancellationToken.None));
-        Assert.False(await _repository.DeleteAsync(42, CancellationToken.None));
+        Assert.False(await _repository.DeleteAsync(null, 42, CancellationToken.None));
     }
 
-    // just enough of the hosting environment for the repo to find its folder
-    private sealed class FakeEnvironment(string contentRoot) : IWebHostEnvironment
+    [Fact]
+    public async Task EachOwner_OnlyGetsTheirOwn()
     {
-        public string ContentRootPath { get; set; } = contentRoot;
-        public string WebRootPath { get; set; } = contentRoot;
-        public string EnvironmentName { get; set; } = "Testing";
-        public string ApplicationName { get; set; } = "GritTrack.Api.Tests";
-        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
-        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        Guid me = Guid.NewGuid();
+        Course mine = NewCourse("CS201");
+        mine.OwnerId = me;
+        await _repository.AddAsync(mine, CancellationToken.None);
+        await _repository.AddAsync(NewCourse("CS201"), CancellationToken.None);
+
+        Assert.Equal(mine.Id, Assert.Single(await _repository.GetAllAsync(me, CancellationToken.None)).Id);
+        Assert.Single(await _repository.GetAllAsync(null, CancellationToken.None));
+        Assert.Null(await _repository.GetByIdAsync(Guid.NewGuid(), mine.Id, CancellationToken.None));
+        Assert.Null(await _repository.GetByCourseCodeAsync(Guid.NewGuid(), "CS201", CancellationToken.None));
+        Assert.False(await _repository.DeleteAsync(Guid.NewGuid(), mine.Id, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ClaimUnowned_PicksUpAFileFromBeforeAccountsExisted()
+    {
+        // what courses.json looks like today: no OwnerId anywhere in it
+        await File.WriteAllTextAsync(DataFile, """[{"Id":5,"Name":"Old","CourseCode":"OLD1","Credits":3,"CurrentGrade":"A","GradePoints":4}]""");
+        Guid me = Guid.NewGuid();
+
+        Assert.Equal(1, await _repository.ClaimUnownedAsync(me, CancellationToken.None));
+        Assert.Equal(0, await _repository.ClaimUnownedAsync(Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Equal(5, Assert.Single(await _repository.GetAllAsync(me, CancellationToken.None)).Id);
+        Assert.Empty(await _repository.GetAllAsync(null, CancellationToken.None));
     }
 }

@@ -371,7 +371,7 @@ public class PostmanFilesTests
     {
         Dictionary<string, JsonElement> values = ReadEnvironmentValues(relativePath);
 
-        foreach (string? secretName in new[] { "demoPassword", "token" })
+        foreach (string? secretName in new[] { "testPassword", "token" })
         {
             Assert.Equal("secret", values[secretName].GetProperty("type").GetString());
             Assert.Equal(string.Empty, values[secretName].GetProperty("value").GetString());
@@ -380,10 +380,10 @@ public class PostmanFilesTests
 
     // ---- the Auth OFF run is green with the password left blank ----
 
-    // demoPassword ships blank (test above), but a blank one made "Login - correct password" get a 400
+    // testPassword ships blank (test above), but a blank one made "Login - correct password" get a 400
     // instead of a 404 when auth is off. the request now fills in a stand-in for itself, so lock that in
     private static RequestInfo FindCorrectPasswordLogin() => ReadRequests()
-        .Single(request => request.Folder == "2. Login" && request.Name.StartsWith("Login - correct password"));
+        .Single(request => request.Folder == "1. Make an account and log in" && request.Name.StartsWith("Login - correct password"));
 
     [Fact]
     public void CorrectPasswordLogin_FillsAStandInPassword_WhenAuthIsOffAndThePasswordIsBlank()
@@ -391,8 +391,8 @@ public class PostmanFilesTests
         string preRequestScript = FindCorrectPasswordLogin().PreRequestScript;
 
         Assert.Contains("pm.variables.get('authEnabled') === 'true'", preRequestScript);
-        Assert.Contains("!authEnabled && !demoPassword", preRequestScript);
-        Assert.Matches(@"pm\.variables\.set\('demoPassword', '[^']+'\)", preRequestScript);
+        Assert.Contains("!authEnabled && !testPassword", preRequestScript);
+        Assert.Matches(@"pm\.variables\.set\('testPassword', '[^']+'\)", preRequestScript);
     }
 
     [Fact]
@@ -402,8 +402,8 @@ public class PostmanFilesTests
         string requestBody = correctPasswordLogin.Json.GetProperty("request").GetProperty("body").GetProperty("raw").GetString()!;
 
         // pm.variables only lasts for this one request. pm.environment.set would stick the stand-in on the whole run
-        Assert.DoesNotContain("pm.environment.set('demoPassword'", correctPasswordLogin.PreRequestScript);
-        Assert.Contains("{{demoPassword}}", requestBody);
+        Assert.DoesNotContain("pm.environment.set('testPassword'", correctPasswordLogin.PreRequestScript);
+        Assert.Contains("{{testPassword}}", requestBody);
     }
 
     [Theory]

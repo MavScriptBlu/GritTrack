@@ -44,12 +44,12 @@ tasks:
       - dotnet ef migrations add {{.CLI_ARGS}} --project {{.API_PROJECT}} --startup-project {{.API_PROJECT}}
 
   apirun:
-    desc: Run GritTrack API (JSON mode, login OFF, works on a fresh clone)
+    desc: Run GritTrack API (JSON mode, login ON, works on a fresh clone)
     cmds:
       - dotnet run --project GritTrack.Api
 
   apirun-auth:
-    desc: Run GritTrack API with login ON (run api:secrets once first)
+    desc: Run GritTrack API with login ON, even if the settings file says off
     env:
       Auth__Enabled: "true"
     cmds:
@@ -63,22 +63,21 @@ tasks:
       - dotnet run --project GritTrack.Api
 
   apirun-noauth:
-    desc: Run GritTrack API with Authentication OFF
+    desc: Run GritTrack API with login OFF (no accounts, just the courses nobody owns)
     env:
       Auth__Enabled: "false"
     cmds:
       - dotnet run --project GritTrack.Api
 
   api:secrets:
-    silent: true # keeps the typed password and key out of the terminal log
-    desc: "Set the login secrets. Usage: task api:secrets SIGNING_KEY=<32+ random chars> DEMO_PASSWORD=<yours>"
+    silent: true # keeps the typed key out of the terminal log
+    desc: "Save a signing key so logins survive an API restart. Usage: task api:secrets SIGNING_KEY=<32+ random chars>"
     dir: GritTrack.Api
     # no secret values live in this file on purpose. you type your own
     requires:
-      vars: [SIGNING_KEY, DEMO_PASSWORD]
+      vars: [SIGNING_KEY]
     cmds:
       - dotnet user-secrets set "Auth:SigningKey" "{{.SIGNING_KEY}}"
-      - dotnet user-secrets set "Auth:DemoPassword" "{{.DEMO_PASSWORD}}"
 
   app:run-windows:
     desc: Launch GritTrack MAUI app on Windows
@@ -107,11 +106,11 @@ tasks:
 
   postman:on:
     silent: true # keeps the typed password out of the terminal log
-    desc: "Run Postman collection via Newman (Auth ON). Usage: task postman:on DEMO_PASSWORD=<yours>"
+    desc: "Run Postman collection via Newman (Auth ON). Usage: task postman:on TEST_PASSWORD=<any 8+ characters, same one every time>"
     requires:
-      vars: [DEMO_PASSWORD]
+      vars: [TEST_PASSWORD]
     cmds:
-      - newman run GritTrack.Api/postman/GritTrack.postman_collection.json -e GritTrack.Api/postman/GritTrack-AuthOn.postman_environment.json --env-var "demoPassword={{.DEMO_PASSWORD}}" --insecure
+      - newman run GritTrack.Api/postman/GritTrack.postman_collection.json -e GritTrack.Api/postman/GritTrack-AuthOn.postman_environment.json --env-var "testPassword={{.TEST_PASSWORD}}" --insecure
 
   postman:off:
     desc: Run Postman collection via Newman (Auth OFF)

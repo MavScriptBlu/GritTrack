@@ -48,11 +48,11 @@ namespace GritTrack.Services.Api
         public IReadOnlyList<string> Messages { get; }
     }
 
-    /// <summary>The server answered 401: a write needs a login (or the token ran out).</summary>
+    /// <summary>The server answered 401: this needs a login (or the token ran out).</summary>
     public class AuthenticationRequiredException : Exception
     {
         /// <summary>Comes with a ready-made "sign in" message.</summary>
-        public AuthenticationRequiredException() : base("Sign in to make changes.") { }
+        public AuthenticationRequiredException() : base("Sign in to see and change your courses.") { }
     }
 
     /// <summary>The login page was closed without signing in.</summary>

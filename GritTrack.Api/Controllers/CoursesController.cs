@@ -9,10 +9,12 @@ namespace GritTrack.Api.Controllers;
 
 /// <summary>
 /// Create, read, update and delete for courses, the bread and butter of GritTrack.
+/// You have to be signed in, and you only ever get your own.
 /// Thin controller pattern: just maps HTTP to service calls, nothing fancy.
 /// </summary>
 [ApiController]
 [Route("api/courses")]
+[Authorize(Policy = AuthPolicies.SignedIn)]
 public class CoursesController : ControllerBase
 {
     // /* ---------- setup ---------- */
@@ -25,11 +27,12 @@ public class CoursesController : ControllerBase
         _service = service;
     }
 
-    // /* ---------- reads (always public) ---------- */
+    // /* ---------- reads ---------- */
 
     /// <summary>GET /api/courses or GET /api/courses?grade=A. The filter is optional.</summary>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IEnumerable<CourseResponseDto>>> GetAll(
         [FromQuery] string? grade, CancellationToken cancellationToken)
     {
@@ -40,6 +43,7 @@ public class CoursesController : ControllerBase
     /// <summary>GET /api/courses/42. Fetch one course by id, 404 if it's not there.</summary>
     [HttpGet("{id:int}", Name = nameof(GetById))]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CourseResponseDto>> GetById(int id, CancellationToken cancellationToken)
     {
@@ -47,15 +51,14 @@ public class CoursesController : ControllerBase
         return course is null ? NotFound() : Ok(ToResponseDto(course));
     }
 
-    // /* ---------- writes (need the WriteAccess policy) ---------- */
+    // /* ---------- writes ---------- */
 
-    /// <summary>POST /api/courses. Create a new course, 409 if the course code already exists.</summary>
+    /// <summary>POST /api/courses. Create a new course, 409 if you already have that course code.</summary>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [Authorize(Policy = AuthPolicies.WriteAccess)]
     public async Task<ActionResult<CourseResponseDto>> Create(
         CourseRequestDto request, CancellationToken cancellationToken)
     {
@@ -69,14 +72,13 @@ public class CoursesController : ControllerBase
         };
     }
 
-    /// <summary>PUT /api/courses/42. Update an existing course, 404 if it's gone, 409 if the code is taken by another course.</summary>
+    /// <summary>PUT /api/courses/42. Update an existing course, 404 if it's gone, 409 if the code is taken by another one of yours.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [Authorize(Policy = AuthPolicies.WriteAccess)]
     public async Task<ActionResult<CourseResponseDto>> Update(
         int id, CourseRequestDto request, CancellationToken cancellationToken)
     {
@@ -96,7 +98,6 @@ public class CoursesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [Authorize(Policy = AuthPolicies.WriteAccess)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         bool deleted = await _service.DeleteCourseAsync(id, cancellationToken);
@@ -105,7 +106,7 @@ public class CoursesController : ControllerBase
 
     // /* ---------- helpers ---------- */
 
-    /// <summary>The 409 response: someone already has this course code.</summary>
+    /// <summary>The 409 response: you already have this course code.</summary>
     private ObjectResult DuplicateCourseCodeProblem(string courseCode) => Problem(
         statusCode: StatusCodes.Status409Conflict,
         title: "Duplicate course code",

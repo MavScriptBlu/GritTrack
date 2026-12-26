@@ -276,7 +276,7 @@
                 <VerticalStackLayout Spacing="12">
 
                     <!-- shows only when there are no courses to pick from -->
-                    <Label Text="No courses yet. Add one on the Courses tab, then come back."
+                    <Label Text="{Binding NoCoursesText}"
                            IsVisible="{Binding HasNoCourses}"
                            FontFamily="ArchitectsDaughter"
                            FontSize="14"

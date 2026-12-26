@@ -20,6 +20,9 @@ namespace GritTrack.Services
         /// <summary>The sign in page.</summary>
         public const string Login = "LoginPage";
 
+        /// <summary>The make a new account page. Opens on top of the sign in page.</summary>
+        public const string CreateAccount = "CreateAccountPage";
+
         // relative routes: go back one page, or two
 
         /// <summary>Go back one page.</summary>

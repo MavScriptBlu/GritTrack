@@ -198,8 +198,24 @@ namespace GritTrack.PageModels
             if (query.TryGetValue(QueryKeys.Course, out object? value) && value is Course course)
             {
                 Course = course;
+                _openedByAccountId = _authService.AccountId;
                 ShowAssignments();
             }
+        }
+
+        // whose course this is. see HideIfSomebodyElseSignedIn
+        private Guid? _openedByAccountId;
+
+        /// <summary>Empties the page when a different person signs in while it's open, so they don't see this course.</summary>
+        private void HideIfSomebodyElseSignedIn()
+        {
+            if (_authService.AccountId is null || _authService.AccountId == _openedByAccountId)
+                return;
+
+            IsAssignmentSheetOpen = false;
+            IsConfirmingDelete = false;
+            Course = new Course();
+            ShowAssignments();
         }
 
         // /* ---------- only listen to login changes while the page is on screen ---------- */
@@ -219,6 +235,7 @@ namespace GritTrack.PageModels
             _isListening = true;
 
             // something could have changed while the page was hidden
+            HideIfSomebodyElseSignedIn();
             OnPropertyChanged(nameof(IsSignedIn));
         }
 
@@ -233,7 +250,11 @@ namespace GritTrack.PageModels
         }
 
         /// <summary>Sign in flipped, so the grade row shows or hides.</summary>
-        private void OnSignInChanged(object? sender, EventArgs eventArgs) => OnPropertyChanged(nameof(IsSignedIn));
+        private void OnSignInChanged(object? sender, EventArgs eventArgs)
+        {
+            HideIfSomebodyElseSignedIn();
+            OnPropertyChanged(nameof(IsSignedIn));
+        }
 
         /// <summary>Fills the list from the course, soonest due first.</summary>
         private void ShowAssignments()

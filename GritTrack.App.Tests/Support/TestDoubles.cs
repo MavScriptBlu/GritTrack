@@ -155,7 +155,7 @@ public sealed class FakeNavigationService : INavigationService
     public Task ShowAlertAsync(string title, string message) => Task.CompletedTask;
 }
 
-// the smallest possible IAuthService, for tests of things that only need a token
+// a pretend login a test can switch between accounts
 public sealed class FakeAuthService : IAuthService
 {
     /// <summary>The token to hand out. Null means signed out.</summary>
@@ -167,12 +167,30 @@ public sealed class FakeAuthService : IAuthService
     /// <summary>Signed in whenever there's a token.</summary>
     public bool IsSignedIn => Token is not null;
 
-    /// <summary>Always empty. Nothing that uses this fake cares about the name.</summary>
-    public string UserName => string.Empty;
+    /// <summary>The email of the pretend person.</summary>
+    public string Email { get; set; } = string.Empty;
 
-#pragma warning disable CS0067 // never raised, the interface just asks for it
+    /// <summary>Which pretend account is signed in.</summary>
+    public Guid? AccountId { get; set; }
+
     public event EventHandler? SignInChanged;
-#pragma warning restore CS0067
+
+    // when set, signing in or up throws this instead
+    public Exception? LoginError { get; set; }
+
+    /// <summary>Every sign in and sign up that was tried, like "register blu@example.com".</summary>
+    public List<string> Attempts { get; } = new();
+
+    /// <summary>What CompleteLogin got told, or null if nobody called it.</summary>
+    public bool? CompletedWith { get; private set; }
+
+    /// <summary>Plays the part of this account signing in, event and all. Null signs out.</summary>
+    public void SwitchTo(Guid? accountId)
+    {
+        AccountId = accountId;
+        Token = accountId is null ? null : $"token for {accountId}";
+        SignInChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Counts the ask and hands back Token.</summary>
     public Task<string?> GetTokenAsync()
@@ -181,12 +199,29 @@ public sealed class FakeAuthService : IAuthService
         return Task.FromResult(Token);
     }
 
-    // the rest do nothing on purpose: these tests only care about the token
+    public Task SignInAsync(string email, string password) => TryLogin("sign in", email);
+    public Task RegisterAsync(string email, string password) => TryLogin("register", email);
+
+    private Task TryLogin(string kind, string email)
+    {
+        Attempts.Add($"{kind} {email}");
+        return LoginError is null ? Task.CompletedTask : Task.FromException(LoginError);
+    }
+
+    public Task SignOutAsync()
+    {
+        // same as the real one: no event when nobody was signed in
+        if (Token is not null)
+            SwitchTo(null);
+
+        return Task.CompletedTask;
+    }
+
+    public void CompleteLogin(bool signedIn) => CompletedWith = signedIn;
+
+    // the rest do nothing on purpose
     public Task RestoreAsync() => Task.CompletedTask;
-    public Task SignInAsync(string userName, string password) => Task.CompletedTask;
-    public Task SignOutAsync() => Task.CompletedTask;
     public Task<bool> RequestLoginAsync() => Task.FromResult(false);
-    public void CompleteLogin(bool signedIn) { }
     public Task<T> RunWriteAsync<T>(Func<Task<T>> write) => write();
 }
 

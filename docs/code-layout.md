@@ -23,7 +23,7 @@ It's MVVM: pages show things, page models decide things, services do the work.
 | `PageModels/` | One per page. Bindable properties and commands. Calls services, never touches the phone directly. | `CourseListPageModel.cs` |
 | `Services/` | The real work: GPA math, storage, navigation, theme. Anything a test should reach lives here. | `GpaCalculatorService.cs`, `GpaSimulatorService.cs` |
 | `Services/Api/` | Talking to the API: login, the bearer token, reading responses, the course client. | `AuthService.cs`, `ApiCourseRepository.cs` |
-| `Services/Offline/` | Offline mode: the saved copy, the waiting list, and the sync rules. | `OfflineCourseRepository.cs`, `PendingChangeRules.cs` |
+| `Services/Offline/` | Offline mode: the saved copy, the waiting list, the sync rules, and keeping each account's files apart. | `AccountCourseRepository.cs`, `OfflineCourseRepository.cs`, `PendingChangeRules.cs` |
 | `Services/Photos/` | Camera and gallery. | `PhotoService.cs` |
 | `Services/Reminders/` | Due date notifications. The timing math is in `ReminderPlanner` so it can be tested. | `ReminderPlanner.cs` |
 | `Models/` | Plain data: `Course`, `Assignment`. | `Course.cs` |
@@ -39,8 +39,8 @@ Everything gets wired up in `MauiProgram.cs` with dependency injection. A page m
 | Folder | What goes here |
 | --- | --- |
 | `Controllers/` | Thin. Turn HTTP into a service call and the result back into HTTP. No rules here. |
-| `Services/` | The rules (like no duplicate course codes) and the login token maker. |
-| `Repositories/` | Storage behind `ICourseRepository`: `JsonCourseRepository` and `SqlCourseRepository`. Swapping is one setting. |
+| `Services/` | The rules (like no duplicate course codes), accounts, who is asking (`ICurrentAccount`), and the login token maker. |
+| `Repositories/` | Storage behind `ICourseRepository` and `IAccountRepository`, each with a JSON and a SQL Server version. Swapping is one setting. Every course call takes the owner's id. |
 | `Data/` | EF Core's `GritTrackDbContext` and the migration runner. |
 | `DTOs/` | What goes over the wire, plus the field checks (required, ranges) as attributes. The JSON field names here are a contract with the app and Postman, so don't rename them on one side only. |
 | `Configuration/` | Settings classes, the `.env` reader, the SQL connection string builder. |

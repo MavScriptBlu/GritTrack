@@ -46,10 +46,13 @@ namespace GritTrack.Services.Api
                     throw new AuthenticationRequiredException();
 
                 case HttpStatusCode.BadRequest:
-                    throw new ApiValidationException(await ReadProblemMessagesAsync(response, "Some of the course details aren't valid."));
+                    throw new ApiValidationException(await ReadProblemMessagesAsync(response, "Some of what you typed isn't valid."));
 
                 case HttpStatusCode.Conflict:
                     throw new ApiValidationException(await ReadProblemMessagesAsync(response, "That course code is already in use."));
+
+                case HttpStatusCode.TooManyRequests:
+                    throw new ApiRequestException("That's a lot of tries in a row. Wait a minute, then try again.");
 
                 case HttpStatusCode.NotFound:
                     throw new ApiNotFoundException("That course no longer exists. Pull down to refresh the list.");

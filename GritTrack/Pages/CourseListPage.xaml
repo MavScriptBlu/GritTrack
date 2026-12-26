@@ -152,7 +152,34 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- GPA card. signed out = not a student, so no GPA to show -->
+                <!-- signed out: this card takes the place of the search box and the list -->
+                <Border IsVisible="{Binding NeedsSignIn}"
+                        Stroke="{StaticResource GradientButterPeach}"
+                        StrokeThickness="2"
+                        StrokeShape="RoundRectangle 12,24,12,24"
+                        Padding="16"
+                        BackgroundColor="#0d0d0d">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Sign in to see your courses"
+                               FontFamily="KalamBold"
+                               FontSize="22"
+                               TextColor="#ffcfa6"
+                               SemanticProperties.HeadingLevel="Level2"/>
+                        <Label Text="Your classes and grades are only for you. New here? You can make an account on the next page."
+                               FontFamily="ArchitectsDaughter"
+                               FontSize="14"
+                               TextColor="#b8b4a8"/>
+                        <Button Text="Sign In"
+                                Command="{Binding AuthCommand}"
+                                BackgroundColor="#ffcfa6"
+                                TextColor="#060606"
+                                CornerRadius="24"
+                                FontFamily="KalamBold"
+                                HeightRequest="44" MinimumWidthRequest="44"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- GPA card. signed out = nobody's GPA to show -->
                 <Border IsVisible="{Binding IsSignedIn}"
                         Stroke="{Binding Status, Converter={StaticResource StatusToColorConverter}}"
                         StrokeThickness="2"
@@ -232,7 +259,8 @@
 
                 <!-- ===== search bar: filters the course list below by name,
                  course code or instructor as you type ===== -->
-                <Border Stroke="lightseagreen"
+                <Border IsVisible="{Binding NeedsSignIn, Converter={StaticResource InvertedBoolConverter}}"
+                        Stroke="lightseagreen"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 12,4,12,4"
                         BackgroundColor="#0d0d0d"
@@ -277,6 +305,7 @@
             <!-- pull down to refresh: asks the API for the list again. the spinner
              (loading state) shows while IsBusy is true -->
             <RefreshView Grid.Row="1"
+                         IsVisible="{Binding NeedsSignIn, Converter={StaticResource InvertedBoolConverter}}"
                          IsRefreshing="{Binding IsBusy}"
                          Command="{Binding RefreshCommand}"
                          RefreshColor="{DynamicResource AccentColor}"
@@ -298,7 +327,7 @@
                                    FontSize="22"
                                    TextColor="{DynamicResource AccentColor}"
                                    HorizontalTextAlignment="Center"/>
-                            <Label Text="Tap + Add up top to put in your first class and start tracking your GPA. (Adding needs a sign in.)"
+                            <Label Text="Tap + Add up top to put in your first class and start tracking your GPA."
                                    FontFamily="ArchitectsDaughter"
                                    FontSize="14"
                                    TextColor="#b8b4a8"

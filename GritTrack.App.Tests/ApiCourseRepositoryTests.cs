@@ -18,7 +18,12 @@ public class ApiCourseRepositoryTests : PhoneStaticsTestBase
         ]
         """;
 
-    private readonly LocalAssignmentStore _assignmentStore = new();
+    private readonly LocalAssignmentStore _assignmentStore;
+
+    public ApiCourseRepositoryTests()
+    {
+        _assignmentStore = new LocalAssignmentStore(AppDataFolder);
+    }
 
     private ApiCourseRepository CreateRepository(StubHttpMessageHandler handler) => new(TestApi.CreateClient(handler), _assignmentStore);
 

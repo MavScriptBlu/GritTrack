@@ -83,11 +83,16 @@ namespace GritTrack.PageModels
                 if (SelectedCourse is not null)
                     return $"{SelectedCourse.CourseCode} - {SelectedCourse.Name}";
 
-                return HasNoCourses
-                    ? "No courses yet. Add one on the Courses tab."
-                    : "Tap to pick a course...";
+                return HasNoCourses ? NoCoursesText : "Tap to pick a course...";
             }
         }
+
+        private bool _needsSignIn;
+
+        /// <summary>Why the picker is empty: nobody's signed in, or there's nothing in the list yet.</summary>
+        public string NoCoursesText => _needsSignIn
+            ? "Sign in on the Courses tab to see your courses here."
+            : "No courses yet. Add one on the Courses tab, then come back.";
 
         /// <summary>True when there are no courses yet, so the picker can say to add one first.</summary>
         public bool HasNoCourses => AvailableCourses.Count == 0;
@@ -249,20 +254,34 @@ namespace GritTrack.PageModels
         /// </summary>
         public async Task LoadCoursesAsync()
         {
+            Guid? accountId = _authService.AccountId;
+
+            // somebody else is signed in now (or nobody is), so clear out what the last person had here
+            if (accountId != _shownAccountId)
+            {
+                _shownAccountId = accountId;
+                IsCoursePickerOpen = false;
+                SyllabusRawText = string.Empty;
+                ImportStatusMessage = string.Empty;
+                ShowCourses(new List<Course>());
+            }
+
             try
             {
                 List<Course> courses = await _courseRepository.GetCoursesAsync();
-                int? previousCourseId = SelectedCourse?.ID;
 
-                AvailableCourses.Clear();
-                foreach (Course loadedCourse in courses)
-                    AvailableCourses.Add(loadedCourse);
+                // they switched while this was loading. the next load is already the right one
+                if (accountId != _authService.AccountId)
+                    return;
 
-                SelectedCourse = AvailableCourses.FirstOrDefault(availableCourse => availableCourse.ID == previousCourseId)
-                    ?? AvailableCourses.FirstOrDefault();
-
-                OnPropertyChanged(nameof(HasNoCourses));
-                OnPropertyChanged(nameof(SelectedCourseDisplay));
+                _needsSignIn = false;
+                ShowCourses(courses);
+            }
+            catch (AuthenticationRequiredException)
+            {
+                // nothing's broken, there's just nobody signed in. the picker says so
+                _needsSignIn = true;
+                ShowCourses(new List<Course>());
             }
             catch (ApiRequestException exception)
             {
@@ -272,6 +291,26 @@ namespace GritTrack.PageModels
             {
                 ShowStatus("Couldn't load your courses. Try switching tabs again.", isError: true);
             }
+        }
+
+        // whose courses are in the picker right now
+        private Guid? _shownAccountId;
+
+        /// <summary>Fills the picker, and keeps the same course picked when it's still there.</summary>
+        private void ShowCourses(List<Course> courses)
+        {
+            int? previousCourseId = SelectedCourse?.ID;
+
+            AvailableCourses.Clear();
+            foreach (Course loadedCourse in courses)
+                AvailableCourses.Add(loadedCourse);
+
+            SelectedCourse = AvailableCourses.FirstOrDefault(availableCourse => availableCourse.ID == previousCourseId)
+                ?? AvailableCourses.FirstOrDefault();
+
+            OnPropertyChanged(nameof(HasNoCourses));
+            OnPropertyChanged(nameof(NoCoursesText));
+            OnPropertyChanged(nameof(SelectedCourseDisplay));
         }
 
         /// <summary>Opens a link card's site in the browser.</summary>
@@ -372,6 +411,14 @@ namespace GritTrack.PageModels
             {
                 if (!_authService.IsSignedIn && !await _authService.RequestLoginAsync())
                     throw new LoginCancelledException();
+
+                // a different person just signed in, and this course isn't theirs
+                if (_authService.AccountId != _shownAccountId)
+                {
+                    await LoadCoursesAsync();
+                    ShowStatus("You switched accounts. Pick one of your own courses, then paste it again.", isError: true);
+                    return;
+                }
 
                 // saved on this phone for now, the API can't store assignments yet
                 AssignmentImportResult result = await _courseRepository.SaveAssignmentsLocalAsync(targetCourse.ID, importedAssignments);

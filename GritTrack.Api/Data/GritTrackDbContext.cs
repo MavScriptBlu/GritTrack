@@ -14,9 +14,23 @@ public class GritTrackDbContext : DbContext
     /// <summary>The Courses table.</summary>
     public DbSet<Course> Courses => Set<Course>();
 
-    /// <summary>Sets up the Courses table: the key, the column size limits and the unique course code.</summary>
+    /// <summary>The Accounts table.</summary>
+    public DbSet<Account> Accounts => Set<Account>();
+
+    /// <summary>Sets up both tables: the keys, the column size limits, and what has to be unique.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Account>(builder =>
+        {
+            builder.HasKey(account => account.Id);
+            builder.Property(account => account.Id).ValueGeneratedNever();
+            builder.Property(account => account.Email).IsRequired().HasMaxLength(254);
+            builder.Property(account => account.PasswordHash).IsRequired().HasMaxLength(256);
+
+            // one account per email
+            builder.HasIndex(account => account.Email).IsUnique();
+        });
+
         modelBuilder.Entity<Course>(builder =>
         {
             builder.HasKey(course => course.Id);
@@ -27,8 +41,12 @@ public class GritTrackDbContext : DbContext
             builder.Property(course => course.Instructor).HasMaxLength(100);
             builder.Property(course => course.CurrentGrade).IsRequired().HasMaxLength(2);
 
-            // two courses can never share a code (SQL Server compares case-insensitively by default)
-            builder.HasIndex(course => course.CourseCode).IsUnique();
+            // a course can only belong to a real account
+            builder.HasOne<Account>().WithMany().HasForeignKey(course => course.OwnerId).OnDelete(DeleteBehavior.Restrict);
+
+            // one person can't have the same code twice, but two people can both take CS201.
+            // no filter, or EF would skip this rule for the courses that belong to nobody
+            builder.HasIndex(course => new { course.OwnerId, course.CourseCode }).IsUnique().HasFilter(null);
         });
     }
 }
